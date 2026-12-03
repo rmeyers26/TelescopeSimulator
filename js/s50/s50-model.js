@@ -88,7 +88,7 @@ class SeestarMount{
     this.power='off';this.bootT=0;this.bootFail=0;this.battShow=0;this.lastShort=-1e9;
     // connection to the phone app
     this.link='none';this.paired=false;this.activated=false;this.fwOk=false;this.fwBusy=0;
-    try{this.activated=localStorage.getItem('s50act')==='1';this.paired=this.activated;this.fwOk=this.activated;}catch(_){}
+    this.activated=store.get('s50act')==='1';this.paired=this.activated;this.fwOk=this.activated;
     this.firstUse=!this.activated;
     // pose
     this.az=0;this.alt=ZERO_ALT;this.parked=true;
@@ -135,8 +135,8 @@ class SeestarMount{
 
   /* ---------- phone connection (manual §2.3–2.7) ---------- */
   disconnect(){if(this.link==='connected')this.link='none';}
-  activate(){this.activated=true;this.paired=true;this.firstUse=false;try{localStorage.setItem('s50act','1');}catch(_){}}
-  forgetActivation(){this.activated=this.paired=this.fwOk=false;this.firstUse=true;try{localStorage.removeItem('s50act');}catch(_){}}
+  activate(){this.activated=true;this.paired=true;this.firstUse=false;store.set('s50act','1');}
+  forgetActivation(){this.activated=this.paired=this.fwOk=false;this.firstUse=true;store.remove('s50act');}
 
   /* ---------- pointing commands ---------- */
   _wake(){this.parked=false;this.parking=false;this.shutdownAfterPark=false;this.jog={az:0,alt:0,rate:0};}   // leaving the zero position

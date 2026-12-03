@@ -12,7 +12,6 @@
 const isPhone=()=>matchMedia('(max-width:780px)').matches;
 const shownEl=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';};   // (offsetParent is always null for position:fixed, so measure instead)
 const visEl=sel=>[...document.querySelectorAll(sel)].find(shownEl);
-function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(_){return null;}}
 
 /* =====================================================================
    5. SKY COMPASS
@@ -61,12 +60,12 @@ const TOUR_STEPS=[
  {sel:'#bRed',title:'Night mode',text:'Outside at night, red light keeps your eyes used to the dark.'},
  {sel:'#bHelp',title:'Help',text:'Brings back this tour, My First Night and the welcome menu.'},
  {title:'🎉 You’re ready!',text:'Want to try a whole night with the telescope, step by step?',end:true}];
-function tourFirstRun(){if(store('c11tour')==='1')return false;startTour();return true;}
+function tourFirstRun(){if(store.get('c11tour')==='1')return false;startTour();return true;}
 function startTour(){
   if(typeof wzStop==='function'&&WZ.on)wzStop();if(L.lesson!==null){L.lesson=null;renderLearn();}fnHide();
   TOUR.on=true;TOUR.i=0;$('#tourHole').style.display='block';$('#tourTip').style.display='block';tourShow();
   clearInterval(TOUR.timer);TOUR.timer=setInterval(tourPlace,400);}
-function endTour(next){TOUR.on=false;clearInterval(TOUR.timer);store('c11tour','1');$('#tourHole').style.display='none';$('#tourTip').style.display='none';
+function endTour(next){TOUR.on=false;clearInterval(TOUR.timer);store.set('c11tour','1');$('#tourHole').style.display='none';$('#tourTip').style.display='none';
   if(next==='night')fnStart();else if(next==='welcome')showWelcome();}
 function tourSteps(){return TOUR_STEPS.filter(s=>!s.edu||edu.on);}
 function tourTarget(st){
@@ -114,7 +113,7 @@ const FN_STEPS=[
  {t:'🏅 First night complete!',k:()=>'You set up a real computerised telescope and found a planet. That is exactly what astronomers do outside.',final:true}];
 function fnStart(resume){
   if(TOUR.on)endTour();if(L.lesson!==null){L.lesson=null;renderLearn();}
-  FN.on=true;FN.i=resume?Math.min(+store('c11fnStep')||0,FN_STEPS.length-1):0;FN.t0=performance.now();FN.ff=false;FN.target=null;FN.doneAt=0;
+  FN.on=true;FN.i=resume?Math.min(+store.get('c11fnStep')||0,FN_STEPS.length-1):0;FN.t0=performance.now();FN.ff=false;FN.target=null;FN.doneAt=0;
   if(FN.i>5&&ALIGN_DONE_AT===0)FN.i=5;                        // alignment is not kept between visits
   fnRender();}
 function fnStop(){FN.on=false;clearTimeout(FN.adv);$('#fn').style.display='none';}
@@ -126,7 +125,7 @@ function fnRender(){
   const el=$('#fn');if(!FN.on){el.style.display='none';return;}
   if(WZ.on){el.style.display='none';return;}                   // the alignment wizard uses the same corner
   const st0=FN_STEPS[FN.i];if(st0.enter&&FN.entered!==FN.i){FN.entered=FN.i;st0.enter();}   // a step can set the scene when you arrive
-  const st=FN_STEPS[FN.i],ok=st.check?st.check():false;store('c11fnStep',FN.i);
+  const st=FN_STEPS[FN.i],ok=st.check?st.check():false;store.set('c11fnStep',FN.i);
   el.innerHTML=`<div class="row" style="margin-top:0"><b style="flex:1">🌙 My First Night</b><span class="mu sm">${FN.i+1}/${FN_STEPS.length}</span><button class="b sm" data-fn="close" title="Close">✕</button></div>
    <div class="tdots">${FN_STEPS.map((_,k)=>`<i class="${k===FN.i?'on':k<FN.i?'done':''}"></i>`).join('')}</div>
    <h3>${!st.intro&&!st.final&&!st.optional?(ok?'✅ ':'⬜ '):''}${fnv(st.t)}</h3><p>${st.k()}</p>
@@ -134,7 +133,7 @@ function fnRender(){
    ${st.act?`<div class="row">${st.act.map(([l],k)=>`<button class="b${ok?'':' on'}" data-fa="${k}"${FN.ffing&&st.act[k][1]===fnFF?' disabled':''}>${FN.ffing&&st.act[k][1]===fnFF?'⏩ Fast-forwarding…':fnv(l)}</button>`).join('')}</div>`:''}
    <div class="row">${FN.i?'<button class="b" data-fn="back">Back</button>':''}<span style="flex:1"></span>${st.final?'<button class="b on" data-fn="finish">Finish 🎉</button>':`<button class="b${ok||st.optional||st.intro?' on':''}" data-fn="next">${st.intro?'Let’s go ▸':ok||st.optional?'Next ▸':'Skip'}</button>`}</div>`;
   el.style.display='block';
-  if(st.final){haptic('success');store('c11fn','done');
+  if(st.final){haptic('success');store.set('c11fn','done');
     const r=$('#reward');r.innerHTML=`<div><div class="big">🔭</div><h2>First night complete!</h2><p>You levelled, powered up, aligned and found ${fnTarget().name} – just like a real astronomer.</p><button class="b on" id="rwOk">Awesome!</button></div>`;r.style.display='flex';$('#rwOk').onclick=()=>{r.style.display='none';};}}
 function fnTick(){                                               // live check every half second: tick the box and move on by itself
   if(!FN.on)return;if(WZ.on){$('#fn').style.display='none';return;}
@@ -195,7 +194,7 @@ function partAt(cx,cy){                                          // which part i
   f.addEventListener('click',e=>{const a=e.target.closest('[data-fa]'),n=e.target.closest('[data-fn]');const st=FN_STEPS[FN.i];
     if(a){st.act[+a.dataset.fa][1]();setTimeout(fnRender,50);return;}
     if(!n)return;const k=n.dataset.fn;
-    if(k==='close')fnStop();else if(k==='back'&&FN.i>0){FN.i--;fnRender();}else if(k==='next'&&FN.i<FN_STEPS.length-1){FN.i++;fnRender();}else if(k==='finish'){fnStop();store('c11fnStep',0);}});
+    if(k==='close')fnStop();else if(k==='back'&&FN.i>0){FN.i--;fnRender();}else if(k==='next'&&FN.i<FN_STEPS.length-1){FN.i++;fnRender();}else if(k==='finish'){fnStop();store.set('c11fnStep',0);}});
   addEventListener('resize',()=>{if(TOUR.on)tourPlace();});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&TOUR.on)endTour();});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-ux]');if(!b)return;if(b.dataset.ux==='tour')startTour();else if(b.dataset.ux==='night')fnStart(b.dataset.resume==='1');});

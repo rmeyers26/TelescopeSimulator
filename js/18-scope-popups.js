@@ -71,7 +71,7 @@ function scopeTap(part,sub){
   ep.addEventListener('click',e=>{
     const t=e.target.closest('[data-ep]');if(t){const i=+t.dataset.ep;if(i===0){EPP.mode='finder';}else{EPP.mode='ep';setEp(i);toast(`Swapped to the ${EPS[i].n} eyepiece – ${Math.round(EPS[i].mag)}× magnification`);haptic('key');}epPopRender();return;}
     const v=e.target.closest('[data-pv]');if(v){EPP.mode=v.dataset.pv;if(EPP.mode==='ep'&&epI===0)setEp(1);epPopRender();return;}
-    const r=e.target.closest('[data-real]');if(r){SKY.real=r.dataset.real==='1';try{localStorage.setItem('c11sky',JSON.stringify(SKY));}catch(_){}renderSkyRows();epPopRender();return;}
+    const r=e.target.closest('[data-real]');if(r){SKY.real=r.dataset.real==='1';store.setJSON('c11sky',SKY);renderSkyRows();epPopRender();return;}
     const a=e.target.closest('[data-epp]');if(!a)return;
     if(a.dataset.epp==='close')epPopClose();else if(a.dataset.epp==='cap'){setCap(false);epPopRender();}
     else if(a.dataset.epp==='info'){const p=EPP.mode==='finder'?'finder':'eyepiece';epPopClose();selectPart(p,null,true);}});

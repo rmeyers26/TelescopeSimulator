@@ -154,9 +154,9 @@ function setViewBtn(v){$$('#views [data-view]').forEach(x=>x.classList.toggle('o
 SC.onViewChange=setViewBtn;
 $('#bBeam').onclick=()=>{SC.showBeam=!SC.showBeam;$('#bBeam').classList.toggle('on',SC.showBeam);};
 $('#speed').onchange=e=>{A.speed=+e.target.value;};
-function setRed(on){document.body.classList.toggle('red',on);$('#red').checked=on;try{localStorage.setItem('s50red',on?'1':'0');}catch(_){}}
+function setRed(on){document.body.classList.toggle('red',on);$('#red').checked=on;store.set('s50red',on?'1':'0');}
 $('#red').onchange=e=>setRed(e.target.checked);
-try{if(localStorage.getItem('s50red')==='1')setRed(true);}catch(_){}
+if(store.get('s50red')==='1')setRed(true);
 /* ---- live-view toolbar ---- */
 $('#camSeg').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(b)setCam(b.dataset.cam);});
 function setCam(c){A.cam=c;$$('#camSeg button').forEach(x=>x.classList.toggle('on',x.dataset.cam===c));A.goMark=null;}
@@ -220,7 +220,7 @@ const ACT={
 };
 const INP={
   chg(v){mount.charger=v;},
-  surf(v){SC.setSurface(v);try{localStorage.setItem('s50surf',v);}catch(_){}},
+  surf(v){SC.setSurface(v);store.set('s50surf',v);},
   dew(v,el){mount.dewHeater=el.checked;},
   swipe(v,el){if(+v>=98){ACT.shutApp();setTimeout(()=>{el.value=0;},300);}},
   loc(v){const t=localHour(simMs),d=$('#date').value;setLocation(+v);setClock(d,t);},

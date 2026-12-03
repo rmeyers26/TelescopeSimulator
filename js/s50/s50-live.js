@@ -355,9 +355,9 @@ $('#p-learn').innerHTML=`
    5. MAIN LOOP AND START-UP
    ===================================================================== */
 let lastT=performance.now(),frameN=0,uiT=0,prevT=0,wideT=0,fpsT=performance.now(),fpsN=0,gfxPref='auto';
-try{gfxPref=localStorage.getItem('s50gfx')||'auto';}catch(_){}
+gfxPref=store.get('s50gfx')||'auto';
 $('#gfx').value=gfxPref;
-$('#gfx').onchange=e=>{gfxPref=e.target.value;try{localStorage.setItem('s50gfx',gfxPref);}catch(_){}fpsT=performance.now();fpsN=0;SC.setQuality(gfxPref==='fast'?'fast':'high');if(gfxPref==='fast')toast('Fast graphics: shadows are off.');};
+$('#gfx').onchange=e=>{gfxPref=e.target.value;store.set('s50gfx',gfxPref);fpsT=performance.now();fpsN=0;SC.setQuality(gfxPref==='fast'?'fast':'high');if(gfxPref==='fast')toast('Fast graphics: shadows are off.');};
 function autoQuality(now){                               // in Auto mode, drop to Fast graphics if the first few seconds run slowly
   if(gfxPref!=='auto'||SC.quality==='fast')return;fpsN++;
   if(now-fpsT>4000){const fps=fpsN/((now-fpsT)/1000);if(fps<20){SC.setQuality('fast');toast(`The picture was running at ${fps.toFixed(0)} frames per second, so Fast graphics (no shadows) were switched on. Change this in the top bar.`,7000);}fpsT=Infinity;}
@@ -393,7 +393,7 @@ function frame(now){
 initScene($('#gl'));
 new ResizeObserver(()=>SC.resize()).observe($('#stage'));layoutMode();
 SC.setView('orbit');SC.setQuality(gfxPref==='fast'?'fast':'high');
-let surfPref='grass';try{surfPref=localStorage.getItem('s50surf')||'grass';}catch(_){}
+let surfPref='grass';surfPref=store.get('s50surf')||'grass';
 SC.setSurface(surfPref);$('#surf').value=surfPref;
 setLocation(0);SKY.bortle=6;syncSkyUi();                                 // default: Phoenix, but a "bright suburban" sky so the first night looks decent
 $('#date').value=tonightDateStr();setClockRaw(tonightDateStr(),21);$('#hour').value=21;$('#hourV').textContent='21:00';

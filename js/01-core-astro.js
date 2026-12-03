@@ -7,6 +7,17 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const D2R=Math.PI/180,R2D=180/Math.PI;
 const norm360=a=>((a%360)+360)%360, wrap180=a=>((a+540)%360)-180, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
+/* Safe wrapper around localStorage. Browsers can block or throw on storage (private windows, file://,
+   full disk), so every call is guarded once, here, instead of in a try/catch at every call site.
+   Values are strings: store.get('k') -> string or the fallback; store.set('k', 1) saves "1". */
+const store={
+  get(key,fallback=null){try{const v=localStorage.getItem(key);return v===null?fallback:v;}catch(_){return fallback;}},
+  set(key,value){try{localStorage.setItem(key,value);}catch(_){}},
+  remove(key){try{localStorage.removeItem(key);}catch(_){}},
+  getJSON(key,fallback=null){try{const v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v);}catch(_){return fallback;}},
+  setJSON(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(_){}}
+};
+
 /* =====================================================================
    1. ASTRONOMY MATH  (no DOM use in this block so it can be unit-tested)
    ===================================================================== */

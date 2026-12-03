@@ -156,7 +156,7 @@ function drawSaturn(x,o,px,py,r,proj,jd,ppd){
 }
 /* ---- viewing conditions: seeing (air steadiness), light pollution, and true eyepiece orientation ---- */
 const SKY={see:2,lp:6,real:false};                 // seeing in arcseconds; light pollution on the Bortle scale (Phoenix suburbs ~6)
-try{const v=JSON.parse(localStorage.getItem('c11sky')||'null');if(v)Object.assign(SKY,v);}catch(_){}
+Object.assign(SKY,store.getJSON('c11sky',{}));
 const LP_LIM={2:0,4:.8,6:1.8,8:3};                  // magnitudes of faint stuff lost to sky glow
 const lpLoss=()=>LP_LIM[SKY.lp]||0;
 function renderSkyRows(){
@@ -168,7 +168,7 @@ function renderSkyRows(){
   $$('.skyrow').forEach(e=>e.innerHTML=h);}
 document.addEventListener('click',e=>{const b=e.target.closest('.skyrow [data-see],.skyrow [data-lp],.skyrow [data-real]');if(!b)return;
   if(b.dataset.see)SKY.see=+b.dataset.see;if(b.dataset.lp)SKY.lp=+b.dataset.lp;if(b.dataset.real!==undefined)SKY.real=b.dataset.real==='1';
-  try{localStorage.setItem('c11sky',JSON.stringify(SKY));}catch(_){}renderSkyRows();});
+  store.setJSON('c11sky',SKY);renderSkyRows();});
 const seeTmp=document.createElement('canvas');renderSkyRows();
 function drawEyepiece(c,epo,bare){                 // bare = small thumbnail: skip the text captions
   const x=c.getContext('2d'),W=c.width,H=c.height,R=Math.min(W,H)/2-4,cx=W/2,cy=H/2,ep=epo||EPS[epI],fov=ep.fov,ppd=R/(fov/2),st=driver.state(),T=st.truth,jd=jdNow();
