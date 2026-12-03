@@ -86,3 +86,11 @@ The numbers (sensitivity, noise, rates) are a teaching model tuned to look and b
 ## Code style
 JavaScript is formatted with [Prettier](https://prettier.io) (settings in `.prettierrc`, lines wrap at 120 characters).
 To reformat after editing: `npx prettier@3 --write "js/**/*.js"` (`js/02-catalogs.js` is data and is skipped).
+
+## Tests
+The astronomy math (`js/01-core-astro.js`) and the `store` helper have automated tests, using Node's built-in test runner (Node 20+, nothing to install):
+
+```
+npm test
+```
+Expected values come from independent facts (equinoxes, J2000, a published Moon example), not from the code's own output.
