@@ -82,3 +82,7 @@ Built from the S50 Pro user manual (V1) and quick guide. It does what the manual
 - **Phones and tablets:** works in portrait and landscape. On a phone the 3D model and the camera's live view share one slot with a switch button (the Device tab shows the 3D unit so you can watch the lights; other tabs show the live view). Touch: press-and-hold the on-screen power button, hold the joystick arrows, tap twice to GO in the wide view, one finger to orbit the 3D model and two fingers to zoom. Buttons are enlarged for fingers, form text is 16 px so iPhones do not zoom the page, and the layout respects notches. Graphics **Auto / High / Fast** (top bar) switches shadows off on slower phones.
 
 The numbers (sensitivity, noise, rates) are a teaching model tuned to look and behave plausibly; they are not measurements of a real unit. Pointing the telephoto lens at the Sun without the solar filter permanently damages the simulated sensor, as the manual warns.
+
+## Code style
+JavaScript is formatted with [Prettier](https://prettier.io) (settings in `.prettierrc`, lines wrap at 120 characters).
+To reformat after editing: `npx prettier@3 --write "js/**/*.js"` (`js/02-catalogs.js` is data and is skipped).
