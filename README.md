@@ -88,7 +88,7 @@ JavaScript is formatted with [Prettier](https://prettier.io) (settings in `.pret
 To reformat after editing: `npx prettier@3 --write "js/**/*.js"` (`js/02-catalogs.js` is data and is skipped).
 
 ## Tests
-The astronomy math (`js/01-core-astro.js`) and the `store` helper have automated tests, using Node's built-in test runner (Node 20+, nothing to install):
+The astronomy math (`js/01-core-astro.js`), the object catalog and sky computation (`js/02-catalogs.js`) and the `store` helper have automated tests, using Node's built-in test runner (Node 20+, nothing to install):
 
 ```
 npm test
