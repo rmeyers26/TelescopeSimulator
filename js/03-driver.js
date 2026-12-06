@@ -58,12 +58,12 @@ class SimDriver extends TelescopeDriver {
     return 'simulated';
   }
   // A tilted tripod adds an altitude error that changes as the fork turns: tilt.a*cos(az) + tilt.b*sin(az).
-  truth() {
+  truth(enc = this.s.enc) {
     const s = this.s,
-      A = s.enc.az * D2R;
+      A = enc.az * D2R;
     return {
-      az: norm360(s.enc.az + s.err.az),
-      alt: s.enc.alt + s.err.alt + s.tilt.a * Math.cos(A) + s.tilt.b * Math.sin(A)
+      az: norm360(enc.az + s.err.az),
+      alt: enc.alt + s.err.alt + s.tilt.a * Math.cos(A) + s.tilt.b * Math.sin(A)
     };
   } // where the tube really points
   corrAlt(az) {
@@ -71,9 +71,22 @@ class SimDriver extends TelescopeDriver {
       A = az * D2R;
     return c.alt + c.a * Math.cos(A) + c.b * Math.sin(A);
   } // the alignment's altitude correction at a given encoder azimuth
-  reported() {
+  reported(enc = this.s.enc) {
     const s = this.s;
-    return { az: norm360(s.enc.az + s.corr.az), alt: s.enc.alt + this.corrAlt(s.enc.az) };
+    return { az: norm360(enc.az + s.corr.az), alt: enc.alt + this.corrAlt(enc.az) };
+  }
+  // How wrong is the mount's idea of where it points? Average miss (degrees on the sky) between "reported" and
+  // "truth", sampled over a grid of encoder positions covering the sky. Near 0 = a good alignment model.
+  alignError() {
+    let sum = 0,
+      n = 0;
+    for (let az = 0; az < 360; az += 45)
+      for (const alt of [25, 50, 75]) {
+        const enc = { az, alt };
+        sum += dirSep(this.truth(enc), this.reported(enc));
+        n++;
+      }
+    return sum / n;
   } // where the mount believes it points
   state() {
     const s = this.s,
@@ -143,10 +156,11 @@ class SimDriver extends TelescopeDriver {
       e = horToEq(r.alt, r.az, jdNow());
     s.lock = { ra: e.ra, dec: e.dec, t: simMs };
   }
-  addAlignPoint(o) {
-    // user has centred object `o`; learn the offset between encoders and sky
+  addAlignPoint(o, enc = this.s.enc) {
+    // user has centred object `o` with the encoders at `enc` (default: where they are now);
+    // learn the offset between encoders and sky
     const s = this.s,
-      m = { az: wrap180(o.az - s.enc.az), alt: o.alt - s.enc.alt, at: s.enc.az };
+      m = { az: wrap180(o.az - enc.az), alt: o.alt - enc.alt, at: enc.az };
     s.align.push(m);
     const n = s.align.length,
       az = s.align.reduce((a, b) => a + b.az, 0) / n;

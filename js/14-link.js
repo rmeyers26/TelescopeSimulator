@@ -28,4 +28,4 @@ update(dt)</pre>
 <h3>Safety rules for any real driver</h3>
 <ul><li>Visible live-hardware mode indicator at all times, different colour from simulation.</li><li>Confirm before the first slew and before large GoTo moves; a one-key Stop that always works.</li><li>Never send a simulated command to hardware or the reverse: one driver is active at a time.</li><li>Keep Sun GoTo and solar tracking behind a solar-filter confirmation.</li></ul>
 <h3>Simulation notes</h3>
-<ul><li>Alignment uses an offset-only model (hidden mount error is a fixed offset). Real two-star alignment also solves for tilt.</li><li>Simulated slew speeds up to 5°/s.</li><li>Moon, Sun and planets use low-precision formulas.</li></ul>`;
+<ul><li>Alignment models a fixed north/level offset plus tripod tilt (tilt needs 3 well-spread objects, so 1 or 2 stars leave some error).</li><li>Simulated slew speeds up to 5°/s.</li><li>Moon, Sun and planets use low-precision formulas.</li></ul>`;
