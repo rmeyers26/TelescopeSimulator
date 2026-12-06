@@ -38,6 +38,7 @@ js/16-align-wizard.js  Easy alignment wizard: 1-planet (Solar System) and 3-star
 js/17-ux.js            Quick tour, My First Night story, sky compass, swipe tabs, press-and-hold part labels
 js/18-scope-popups.js  Tap the eyepiece/finder to look through it and swap eyepieces; tap the hand controller to pop it out
 js/19-focus.js        Focus knob: slides the primary mirror; out-of-focus stars become doughnuts; per-eyepiece focus
+js/20-align-methods.js SkyAlign (centre any 3 bright objects; the scope identifies them), Auto Two-Star, alignment quality, Utilities menu, Hibernate
 
 seestar.html          the Seestar S50 Pro simulator page (uses js/01 and js/02 from above, plus its own files below)
 css/seestar.css       styling for the Seestar page
@@ -60,7 +61,7 @@ The files are ordinary `<script>` tags, not `import`/`export` modules. Browsers 
 
 - Home screen to choose a telescope (C11 now; smart telescope, refractor and Dobsonian planned).
 - 3D model matched to Celestron's CPC Deluxe 1100 HD and tripod drawings; exploded and cutaway views, labels, left/right/front/rear/top views.
-- NexStar+ hand controller (full keypad) and a simple Education-mode controller with picture Go-to tiles.
+- NexStar+ hand controller (full keypad) and a simple Education-mode controller with picture Go-to tiles. Alignment methods as on the real scope: SkyAlign, Auto Two-Star, Two-Star, One-Star, Solar System, StarSense; the hidden mount error (north offset, tripod tilt) is really measured, and an alignment-quality rating tells you how good the result is. Utilities menu with Hibernate (outside Education mode, powering off loses the alignment unless you hibernate, as on a real CPC).
 - Real sky for any location and time (default Phoenix, AZ at 10 pm), sky chart, eyepiece/finder/naked-eye views, real Moon photo with phase and per-eyepiece scale.
 - Viewing conditions: seeing (steady / average / shimmery), light pollution (dark site → city), and a true "mirrored diagonal / upside-down finder" view.
 - Education mode, lessons, missions with badges, safety pop-ups, red Night mode, phone layouts.

@@ -77,18 +77,20 @@ function setPower(v) {
     POWER.boot = performance.now();
     hcMsg('CPC Ready', 'NexStar+ starting', 2.4);
     toast(
-      'Telescope ON – the red light is lit. (A real CPC needs re-aligning after power-off; the sim keeps the alignment.)',
+      'Telescope ON – the red light is lit.' +
+        (edu.on ? ' (A real CPC needs re-aligning after power-off; Education mode keeps your alignment.)' : ''),
       4500
     );
     driver.setTracking('sidereal');
     driver._relock();
+    if (HIB.on) wakeFromHibernate();
   } else {
     driver.stop();
     HD.az.length = 0;
     HD.alt.length = 0;
     unwind();
     driver.setTracking('off');
-    toast('Telescope OFF – motors and hand controller have no power.', 3500);
+    toast(powerOffText(), 5000);
   }
   $$('.pwrb').forEach(b => {
     b.classList.toggle('on', v);
@@ -136,6 +138,9 @@ function hcDraw() {
   } else if (HC.mode === 'rate') {
     a = 'Motor speed';
     b = `Rate ${rate}: ${rateTxt(rate)}`;
+  } else if (HC.mode === 'skycenter') {
+    a = `SkyAlign ${HC.al.pts.length + 1} of 3`;
+    b = 'Centre it + ENTER';
   } else if (HC.mode === 'center') {
     a = st.slewing ? `Slewing to ${HC.al.cur.name}` : `Center ${HC.al.cur.name}`;
     b = st.slewing ? '' : 'Use arrows, then ENTER';
@@ -354,9 +359,9 @@ function doGoto(o, after, ok) {
   } else hcMsg('Slewing to', o.name, 1.8);
   return true;
 }
-function startAlign(need, planet) {
+function startAlign(need, planet, auto) {
   need = need || 2;
-  HC.al = { n: 0, first: null, cur: null, need, planet: !!planet, used: [] };
+  HC.al = { n: 0, first: null, cur: null, need, planet: !!planet, used: [], auto: !!auto };
   driver.clearAlign();
   if (driver.state().tracking === 'off') driver.setTracking('sidereal');
   unwind();
@@ -369,7 +374,8 @@ function startAlign(need, planet) {
       return;
     }
     openPick('Solar System Align', items);
-  } else pickAlignStar(1);
+  } else if (auto) autoPickStar(1);
+  else pickAlignStar(1);
 }
 function starSenseAlign() {
   // simulated: slew to 3 sky fields, image each, plate-solve, then set the alignment
@@ -459,6 +465,8 @@ function enter() {
     }
   } else if (HC.mode === 'rate') {
     unwind();
+  } else if (HC.mode === 'skycenter') {
+    skyAlignAccept();
   } else if (HC.mode === 'center') {
     if (driver.state().slewing) {
       hcMsg('Wait', 'Still slewing');
@@ -470,20 +478,25 @@ function enter() {
     const need = HC.al.need || 2;
     if (HC.al.n < need) {
       HC.al.first = o;
-      hcMsg(`Object ${HC.al.n} accepted`, `Now pick star ${HC.al.n + 1}`, 1.6);
-      pickAlignStar(HC.al.n + 1);
+      hcMsg(
+        `Object ${HC.al.n} accepted`,
+        HC.al.auto ? 'Slewing to star ' + (HC.al.n + 1) : `Now pick star ${HC.al.n + 1}`,
+        1.6
+      );
+      if (HC.al.auto) autoPickStar(HC.al.n + 1);
+      else pickAlignStar(HC.al.n + 1);
     } else {
       unwind();
       driver.setTracking('sidereal');
       ALIGN_DONE_AT = performance.now();
       hcMsg('Align success', HC.al.planet ? 'Solar System Align' : need + '-star alignment');
-      toast('Alignment complete – tracking is on. GoTo should now land objects in the field.');
+      toast(alignDoneText());
     }
   }
 }
 function undo() {
   // BACK: erase a digit, else go up one level; at the top it stops the motors
-  if (HC.mode === 'center') {
+  if (HC.mode === 'center' || HC.mode === 'skycenter') {
     unwind();
     driver.stop();
     hcMsg('Alignment', 'cancelled');
@@ -649,6 +662,17 @@ function key(k) {
             ])
         },
         {
+          label: 'Utilities',
+          sub: 'position, hibernate',
+          act: () =>
+            openPick('Utilities', [
+              { label: 'Show position', act: showPosition },
+              { label: 'Get axis position', act: showAxisPosition },
+              { label: 'Hibernate', sub: 'keep alignment', act: hibernate },
+              { label: 'Factory setting', sub: 'reset', act: factorySetting }
+            ])
+        },
+        {
           label: 'User objects',
           act: () => {
             const u = CAT.filter(o => o.cat === 'user');
@@ -715,8 +739,11 @@ function key(k) {
       unwind();
       openPick('Alignment', [
         ...(hidden.has('starsense') ? [] : [{ label: 'StarSense AutoAlign', sub: 'camera', act: starSenseAlign }]),
-        { label: 'Solar System Align', sub: '1 planet', act: () => startAlign(1, true) },
+        { label: 'SkyAlign', sub: '3 bright objects', act: startSkyAlign },
+        { label: 'Auto Two-Star Align', sub: 'scope picks', act: () => startAlign(2, false, true) },
         { label: 'Two-Star Align', act: () => startAlign(2) },
+        { label: 'One-Star Align', act: () => startAlign(1) },
+        { label: 'Solar System Align', sub: '1 planet', act: () => startAlign(1, true) },
         { label: 'Three-Star Align', act: () => startAlign(3) },
         {
           label: 'Clear alignment',

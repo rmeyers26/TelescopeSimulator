@@ -214,4 +214,6 @@ const angSep = (a, b) => {
     Math.cos(a.dec * D2R) * Math.cos(b.dec * D2R) * Math.cos((a.ra - b.ra) * D2R);
   return Math.acos(clamp(x, -1, 1)) * R2D;
 };
+// Angle between two directions given as {az, alt} (degrees). Same maths as angSep, which takes {ra, dec}.
+const dirSep = (a, b) => angSep({ ra: a.az, dec: a.alt }, { ra: b.az, dec: b.alt });
 //</ASTRO>
