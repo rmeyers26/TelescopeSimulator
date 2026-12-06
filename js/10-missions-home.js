@@ -72,20 +72,42 @@ function msHit(m) {
   if (m.minMag && EPS[epI].mag < m.minMag) return null;
   return o;
 }
-function renderMissions() {
-  const n = MISSIONS.filter(m => MSN.done[m.id]).length;
-  $('#p-miss').innerHTML =
-    `<h2>Missions</h2><p class="mu">Use the hand controller (Control tab) to point the telescope at each target. Hold it there for 2 seconds to earn the badge. ${n}/${MISSIONS.length} badges.</p>` +
-    MISSIONS.map(m => {
-      const o = msTarget(m),
-        up = o && o.alt > 0;
-      return `<div class="ms${MSN.done[m.id] ? ' done' : ''}"><div class="bd">${m.b}</div><div style="flex:1"><h4>${m.t}${MSN.done[m.id] ? ' ✔' : ''}</h4><div>${m.goal}</div>
-     <div class="hint">${up ? '' : '⚠ Not above the horizon right now – speed up time in the Sky tab. '}${m.hint}</div><div class="row"><button class="b sm" data-ms="${m.id}">Show me how</button></div></div></div>`;
-    }).join('') +
-    `<h3>Your eye vs. finder vs. telescope</h3><p class="mu sm">The same patch of sky three ways, centred where the telescope points. The telescope sees a tiny piece of sky but makes it big and bright.</p>
-   <div class="cmp"><div><canvas id="cmp0" width="220" height="220"></canvas>Your eye (60° wide)</div><div><canvas id="cmp1" width="220" height="220"></canvas>Finder 9×50 (5°)</div><div><canvas id="cmp2" width="220" height="220"></canvas><span id="cmpT">Telescope</span></div></div>
-   <div class="row"><button class="b sm" data-ms="reset">Reset badges</button></div>`;
+/* ---- Missions panel ----
+   The panel is built from small functions, each returning one piece of HTML, so every line stays short
+   and each piece can be read (and changed) on its own. */
+const MISSIONS_INTRO = n =>
+  `<h2>Missions</h2><p class="mu">Use the hand controller (Control tab) to point the telescope at each target. ` +
+  `Hold it there for 2 seconds to earn the badge. ${n}/${MISSIONS.length} badges.</p>`;
+const NOT_UP_WARNING = '⚠ Not above the horizon right now – speed up time in the Sky tab. ';
+// One mission card: badge, title (with a tick once earned), goal, hint and a "Show me how" button.
+function missionCard(m) {
+  const target = msTarget(m),
+    isUp = target && target.alt > 0,
+    isDone = MSN.done[m.id];
+  return (
+    `<div class="ms${isDone ? ' done' : ''}"><div class="bd">${m.b}</div><div style="flex:1">` +
+    `<h4>${m.t}${isDone ? ' ✔' : ''}</h4><div>${m.goal}</div>\n` +
+    `<div class="hint">${isUp ? '' : NOT_UP_WARNING}${m.hint}</div>` +
+    `<div class="row"><button class="b sm" data-ms="${m.id}">Show me how</button></div></div></div>`
+  );
 }
+// The three small sky views (eye / finder / telescope) drawn into these canvases by the compare code.
+const compareCanvas = (id, label) => `<div><canvas id="${id}" width="220" height="220"></canvas>${label}</div>`;
+const MISSIONS_COMPARE =
+  `<h3>Your eye vs. finder vs. telescope</h3><p class="mu sm">The same patch of sky three ways, centred where the ` +
+  `telescope points. The telescope sees a tiny piece of sky but makes it big and bright.</p>\n` +
+  `<div class="cmp">${compareCanvas('cmp0', 'Your eye (60° wide)')}${compareCanvas('cmp1', 'Finder 9×50 (5°)')}` +
+  `${compareCanvas('cmp2', '<span id="cmpT">Telescope</span>')}</div>\n` +
+  `<div class="row"><button class="b sm" data-ms="reset">Reset badges</button></div>`;
+function renderMissions() {
+  const earned = MISSIONS.filter(m => MSN.done[m.id]).length;
+  $('#p-miss').innerHTML = MISSIONS_INTRO(earned) + MISSIONS.map(missionCard).join('') + MISSIONS_COMPARE;
+}
+// The "Mission complete!" pop-up: the badge, what was found, and how many badges are earned so far.
+const rewardHtml = (m, foundName, earned) =>
+  `<div><div class="big">${m.b}</div><h2>Mission complete!</h2><p>${m.t}</p>` +
+  `<p class="mu sm">You found ${foundName}. ${earned}/${MISSIONS.length} badges.</p>` +
+  `<button class="b on" id="rwOk">Awesome!</button></div>`;
 $('#p-miss').addEventListener('click', e => {
   const b = e.target.closest('[data-ms]');
   if (!b) return;
@@ -124,7 +146,7 @@ function missionsTick(dt) {
         haptic('success');
         store.setJSON('c11badges', MSN.done);
         const r = $('#reward');
-        r.innerHTML = `<div><div class="big">${m.b}</div><h2>Mission complete!</h2><p>${m.t}</p><p class="mu sm">You found ${o.name}. ${MISSIONS.filter(x => MSN.done[x.id]).length}/${MISSIONS.length} badges.</p><button class="b on" id="rwOk">Awesome!</button></div>`;
+        r.innerHTML = rewardHtml(m, o.name, MISSIONS.filter(x => MSN.done[x.id]).length);
         r.style.display = 'flex';
         $('#rwOk').onclick = () => {
           r.style.display = 'none';
@@ -165,30 +187,52 @@ function startLesson(i) {
   renderLearn();
   doStep(LESSONS[i].s[0]);
 }
+/* ---- Welcome screen ----
+   The tiles are data: to add or reorder one, edit this list (key = what the click handler below looks for). */
+const WELCOME_TILES = [
+  { key: 'tour', icon: '🧭', title: 'Quick tour', text: 'Where everything is, in 1 minute.' },
+  { key: 'light', icon: '🔦', title: 'How does it work?', text: 'Follow a beam of light through the telescope.' },
+  { key: 'north', icon: '⭐', title: 'Find the North Star', text: 'Use the Big Dipper trick, like sailors did.' },
+  {
+    key: 'drive',
+    icon: '🎮',
+    title: 'Drive the telescope',
+    text: 'Big arrows and one-tap trips to Saturn, the Moon and more.'
+  },
+  { key: 'miss', icon: '🏅', title: 'Missions', text: 'Find 5 targets in the sky and earn badges.' },
+  { key: 'parts', icon: '🔧', title: 'Explore the parts', text: 'Tap any part to learn what it does.' },
+  { key: 'setup', icon: '🧰', title: 'Set it up', text: 'Step-by-step setup from the manual.' }
+];
+const welcomeTile = t =>
+  `<button data-w="${t.key}"${t.cls ? ` class="${t.cls}"` : ''}><span class="e">${t.icon}</span><b>${t.title}</b>${t.text}</button>`;
+// The big first tile changes its text if the player already started "My First Night".
+function firstNightTile() {
+  const step = +store.get('c11fnStep');
+  const resuming = step > 0 && store.get('c11fn') !== 'done';
+  return welcomeTile({
+    key: 'night',
+    cls: 'wbig',
+    icon: '🌙',
+    title: 'My First Night',
+    text: resuming
+      ? 'Pick up where you left off (step ' + (step + 1) + ').'
+      : 'Start here! Set up, align and find a planet, step by step.'
+  });
+}
+const checkbox = (id, checked, label) =>
+  `<label><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}> ${label}</label>`;
 function showWelcome() {
   const el = $('#welcome');
-  let red = false,
-    show = true;
-  red = store.get('c11red') === '1';
-  show = store.get('c11welcome') !== '0';
-  el.innerHTML = `<div><button class="b wclose" data-w="close" title="Close">✕</button><h1>🔭 Welcome to the telescope simulator!</h1><p class="mu">This is a Celestron C11 telescope on its computer-controlled mount. What would you like to do first?</p>
-  <div class="wtiles">
-   <button data-w="night" class="wbig"><span class="e">🌙</span><b>My First Night</b>${(() => {
-     const s = +store.get('c11fnStep');
-     return s > 0 && store.get('c11fn') !== 'done'
-       ? 'Pick up where you left off (step ' + (s + 1) + ').'
-       : 'Start here! Set up, align and find a planet, step by step.';
-   })()}</button>
-   <button data-w="tour"><span class="e">🧭</span><b>Quick tour</b>Where everything is, in 1 minute.</button>
-   <button data-w="light"><span class="e">🔦</span><b>How does it work?</b>Follow a beam of light through the telescope.</button>
-   <button data-w="north"><span class="e">⭐</span><b>Find the North Star</b>Use the Big Dipper trick, like sailors did.</button>
-   <button data-w="drive"><span class="e">🎮</span><b>Drive the telescope</b>Big arrows and one-tap trips to Saturn, the Moon and more.</button>
-   <button data-w="miss"><span class="e">🏅</span><b>Missions</b>Find 5 targets in the sky and earn badges.</button>
-   <button data-w="parts"><span class="e">🔧</span><b>Explore the parts</b>Tap any part to learn what it does.</button>
-   <button data-w="setup"><span class="e">🧰</span><b>Set it up</b>Step-by-step setup from the manual.</button></div>
-  <div class="wopts"><label><input type="checkbox" id="wRed" ${red ? 'checked' : ''}> 🔴 Night mode (red light, for outdoors)</label><label><input type="checkbox" id="wShow" ${show ? 'checked' : ''}> Show this at start</label></div>
-  <p class="mu sm" style="margin-top:10px">Tips: drag to spin the view · pinch or scroll to zoom · tap a part to learn about it · ❓ Help brings this back.</p>
-  <div class="row" style="justify-content:flex-end"><button class="b on" data-w="close">Just explore</button></div></div>`;
+  const red = store.get('c11red') === '1',
+    show = store.get('c11welcome') !== '0';
+  el.innerHTML =
+    `<div><button class="b wclose" data-w="close" title="Close">✕</button><h1>🔭 Welcome to the telescope simulator!</h1>` +
+    `<p class="mu">This is a Celestron C11 telescope on its computer-controlled mount. What would you like to do first?</p>\n` +
+    `<div class="wtiles">\n${firstNightTile()}\n${WELCOME_TILES.map(welcomeTile).join('\n')}</div>\n` +
+    `<div class="wopts">${checkbox('wRed', red, '🔴 Night mode (red light, for outdoors)')}${checkbox('wShow', show, 'Show this at start')}</div>\n` +
+    `<p class="mu sm" style="margin-top:10px">Tips: drag to spin the view · pinch or scroll to zoom · tap a part to learn ` +
+    `about it · ❓ Help brings this back.</p>\n` +
+    `<div class="row" style="justify-content:flex-end"><button class="b on" data-w="close">Just explore</button></div></div>`;
   el.style.display = 'flex';
 }
 $('#welcome').addEventListener('change', e => {
@@ -263,16 +307,30 @@ const COMING = [
   { e: '🪣', t: 'Dobsonian', s: 'A big mirror on a simple push-around base' }
 ];
 const homeState = { scope: null, thumb: null };
+// One big card for a finished telescope. Seestar-style entries (with a url) show an emoji instead of a snapshot.
+function scopeCard(sc) {
+  const showThumb = !sc.url && homeState.thumb;
+  return (
+    `<button class="scard main" data-scope="${sc.id}">` +
+    `<div class="im" style="${showThumb ? `background-image:url(${homeState.thumb})` : ''}">${showThumb ? '' : sc.emoji || '🔭'}</div>\n` +
+    `<div class="bd"><span class="pill">${sc.kind}</span><h3>${sc.name}</h3><div class="sub">${sc.sub}</div>` +
+    `<ul>${sc.facts.map(f => `<li>${f}</li>`).join('')}</ul><span class="go">Explore this telescope ▸</span></div></button>`
+  );
+}
+// A greyed-out card for a telescope that is planned but not built yet.
+const comingCard = c =>
+  `<div class="scard soon"><div class="im">${c.e}</div><div class="bd"><span class="pill">Coming soon</span>` +
+  `<h3>${c.t}</h3><div class="sub">${c.s}</div></div></div>`;
 function showHome() {
   const el = $('#home');
-  let red = document.body.classList.contains('red');
-  el.innerHTML = `<div class="hw"><div style="font-size:40px">🔭</div><h1>Telescope Simulator</h1><div class="tag">Learn how a real telescope works – pick one to explore, drive and use under tonight’s sky.</div>
-   <div class="scopes">${SCOPES.map(
-     sc => `<button class="scard main" data-scope="${sc.id}"><div class="im" style="${!sc.url && homeState.thumb ? `background-image:url(${homeState.thumb})` : ''}">${!sc.url && homeState.thumb ? '' : sc.emoji || '🔭'}</div>
-     <div class="bd"><span class="pill">${sc.kind}</span><h3>${sc.name}</h3><div class="sub">${sc.sub}</div><ul>${sc.facts.map(f => `<li>${f}</li>`).join('')}</ul><span class="go">Explore this telescope ▸</span></div></button>`
-   ).join('')}
-    </div><h3 style="margin:26px 0 10px;color:#aab4cf">More telescopes on the way</h3><div class="scopes">${COMING.map(c => `<div class="scard soon"><div class="im">${c.e}</div><div class="bd"><span class="pill">Coming soon</span><h3>${c.t}</h3><div class="sub">${c.s}</div></div></div>`).join('')}</div>
-   <div class="hopts"><label><input type="checkbox" id="hRed" ${red ? 'checked' : ''}> 🔴 Night mode</label><label><input type="checkbox" id="hEdu" ${edu.on ? 'checked' : ''}> 🎓 Education mode (simpler, kid-friendly)</label></div></div>`;
+  const red = document.body.classList.contains('red');
+  el.innerHTML =
+    `<div class="hw"><div style="font-size:40px">🔭</div><h1>Telescope Simulator</h1><div class="tag">Learn how a real ` +
+    `telescope works – pick one to explore, drive and use under tonight’s sky.</div>\n` +
+    `<div class="scopes">${SCOPES.map(scopeCard).join('')}\n</div>` +
+    `<h3 style="margin:26px 0 10px;color:#aab4cf">More telescopes on the way</h3>` +
+    `<div class="scopes">${COMING.map(comingCard).join('')}</div>\n` +
+    `<div class="hopts">${checkbox('hRed', red, '🔴 Night mode')}${checkbox('hEdu', edu.on, '🎓 Education mode (simpler, kid-friendly)')}</div></div>`;
   el.style.display = 'block';
 }
 function chooseScope(id) {
