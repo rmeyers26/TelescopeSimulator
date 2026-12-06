@@ -5,12 +5,13 @@
  * global scope) that has just enough fake browser objects for the file to start up.
  *
  * Usage:  const { run, ctx } = loadCore();   run('norm360(-10)')  ->  350
+ *          loadCore({ files: ['01-core-astro.js', '02-catalogs.js'] })  loads more files, in order.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function loadCore({ localStorage } = {}) {
+function loadCore({ localStorage, files = ['01-core-astro.js'] } = {}) {
   // Fake browser objects. The core file only checks that THREE exists and defines $ / $$ lazily.
   const ctx = vm.createContext({
     window: { THREE: {} },
@@ -19,8 +20,11 @@ function loadCore({ localStorage } = {}) {
     Math,
     JSON
   });
-  const file = path.join(__dirname, '..', 'js', '01-core-astro.js');
-  vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
+  // Files run in order inside the same sandbox, just like the <script> tags in index.html.
+  for (const name of files) {
+    const file = path.join(__dirname, '..', 'js', name);
+    vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
+  }
   // `const` declarations in a script are not properties of the context, so evaluate expressions to reach them.
   const run = code => vm.runInContext(code, ctx);
   return { ctx, run };
