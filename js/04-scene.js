@@ -1887,15 +1887,19 @@ const gPort = G('fork', azG, FORK_EXP);
   });
   // red-lit power switch on the right shoulder, silver 12 V post on the left shoulder
   // On/Off switch (red LED) on the right shoulder and 12 V jack on the left shoulder, beside the port housing (as on the CPC Deluxe HD)
+  // Position on the drum's rounded shoulder. It sits in the gap between the port housing (edge at x = 0.092) and the
+  // flared foot of the fork arm (starts at x = 0.128), so neither covers it. The drum surface there is 0.0594 high
+  // (profile point (r 0.162) between [0.14, 0.067] and [0.166, 0.058]) and slopes outward by about 0.33 rad.
+  const SHOULDER = { x: 0.111, z: 0.118, y: 0.0634, tilt: 0.33 };
   const shoulder = sx => {
-    const x = sx * 0.128,
-      z = 0.118,
+    const x = sx * SHOULDER.x,
+      z = SHOULDER.z,
       rad = V3(x, 0, z).normalize(),
       ax = rad
-        .multiplyScalar(Math.sin(0.85))
-        .add(V3(0, Math.cos(0.85), 0))
+        .multiplyScalar(Math.sin(SHOULDER.tilt))
+        .add(V3(0, Math.cos(SHOULDER.tilt), 0))
         .normalize();
-    return { p: V3(x, 0.05, z), q: new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), ax), ax };
+    return { p: V3(x, SHOULDER.y, z), q: new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), ax), ax };
   };
   const put = (m, S, lift) => {
     m.position.copy(S.p).addScaledVector(S.ax, lift);
@@ -1904,9 +1908,9 @@ const gPort = G('fork', azG, FORK_EXP);
   };
   const R = shoulder(1),
     Lf = shoulder(-1);
-  put(M('fork', gPort, new THREE.CylinderGeometry(0.015, 0.016, 0.006, 28), 'black', { sub: 'base' }), R, 0.002); // switch bezel
+  put(M('fork', gPort, new THREE.CylinderGeometry(0.0125, 0.0135, 0.006, 28), 'black', { sub: 'base' }), R, 0.002); // switch bezel
   const sw = put(
-    M('fork', gPort, new THREE.CylinderGeometry(0.0105, 0.0105, 0.006, 24), 'black', { sub: 'base' }),
+    M('fork', gPort, new THREE.CylinderGeometry(0.009, 0.009, 0.006, 24), 'black', { sub: 'base' }),
     R,
     0.005
   );
@@ -1920,7 +1924,7 @@ const gPort = G('fork', azG, FORK_EXP);
     gPort.add(ht);
     POWER_HIT.push(ht, sw);
   } // larger invisible tap target
-  put(M('fork', gPort, new THREE.BoxGeometry(0.03, 0.008, 0.03), 'black', { sub: 'base' }), Lf, 0.002); // 12 V jack: square boss…
+  put(M('fork', gPort, new THREE.BoxGeometry(0.026, 0.008, 0.026), 'black', { sub: 'base' }), Lf, 0.002); // 12 V jack: square boss…
   put(M('fork', gPort, new THREE.CylinderGeometry(0.009, 0.009, 0.004, 20), 'gloss', { sub: 'base' }), Lf, 0.007); // …socket…
   put(
     M('fork', gPort, new THREE.CylinderGeometry(0.0028, 0.0028, 0.006, 12), 'silver', { sub: 'base' }),
