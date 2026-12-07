@@ -39,6 +39,8 @@ js/17-ux.js            Quick tour, My First Night story, sky compass, swipe tabs
 js/18-scope-popups.js  Tap the eyepiece/finder to look through it and swap eyepieces; tap the hand controller to pop it out
 js/19-focus.js        Focus knob: slides the primary mirror; out-of-focus stars become doughnuts; per-eyepiece focus
 js/20-align-methods.js SkyAlign (centre any 3 bright objects; the scope identifies them), Auto Two-Star, alignment quality, Utilities menu, Hibernate
+js/21-faults.js       Troubleshooting physics (pure maths, unit-tested): collimation error, what each screw turn does, hints
+js/22-faults-ui.js    Troubleshooting visuals and controls: comet-shaped stars, collimation screw buttons, "Fix the doughnut" mission
 
 seestar.html          the Seestar S50 Pro simulator page (uses js/01 and js/02 from above, plus its own files below)
 css/seestar.css       styling for the Seestar page
@@ -64,6 +66,7 @@ The files are ordinary `<script>` tags, not `import`/`export` modules. Browsers 
 - NexStar+ hand controller (full keypad) and a simple Education-mode controller with picture Go-to tiles. Alignment methods as on the real scope: SkyAlign, Auto Two-Star, Two-Star, One-Star, Solar System, StarSense; the hidden mount error (north offset, tripod tilt) is really measured, and an alignment-quality rating tells you how good the result is. Utilities menu with Hibernate (outside Education mode, powering off loses the alignment unless you hibernate, as on a real CPC).
 - Real sky for any location and time (default Phoenix, AZ at 10 pm), sky chart, eyepiece/finder/naked-eye views, real Moon photo with phase and per-eyepiece scale.
 - Viewing conditions: seeing (steady / average / shimmery), light pollution (dark site → city), and a true "mirrored diagonal / upside-down finder" view.
+- Troubleshooting: the "Fix the doughnut" mission knocks the telescope out of collimation. The out-of-focus star shows an off-centre dark hole (comet-shaped when in focus); turn the three secondary-mirror screws (⟲/⟳ in 1/8 turns) until the hole is centred, then refocus.
 - Education mode, lessons, missions with badges, safety pop-ups, red Night mode, phone layouts.
 
 Simulation only: the RS-232/Link features are not connected to real hardware yet.
