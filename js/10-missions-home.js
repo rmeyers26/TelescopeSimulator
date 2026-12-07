@@ -53,6 +53,17 @@ const MISSIONS = [
     tol: 0.35,
     obj: 'M45',
     hint: 'Press DEEP SKY → Messier, type 4 then 5, press ENTER twice. Try the 40 mm eyepiece so the whole cluster fits.'
+  },
+  {
+    id: 'collimate',
+    b: '🔧',
+    t: 'Fix the doughnut',
+    goal: 'The telescope was bumped! Centre the dark hole in the out-of-focus star with the 3 collimation screws, then refocus.',
+    obj: 'Polaris',
+    tol: 0.4,
+    fix: 'collimation', // troubleshooting mission: "Show me how" starts the fault (see 22-faults-ui.js)
+    needs: () => collimationFixed(), // and it only counts once the fault is fixed and the star is sharp
+    hint: 'Press “Show me how”. In the eyepiece the star is a doughnut. Use the Collimation buttons so the hole sits in the middle, then press 🎯 Focus for me and stay on Polaris.'
   }
 ];
 const MSN = { done: {}, hold: {} };
@@ -70,6 +81,7 @@ function msHit(m) {
   const o = cand.find(o => o.alt > 0 && angSep({ ra: o.cra, dec: o.cdec }, eq) < m.tol);
   if (!o) return null;
   if (m.minMag && EPS[epI].mag < m.minMag) return null;
+  if (m.needs && !m.needs()) return null; // troubleshooting missions: the fault must be fixed first
   return o;
 }
 /* ---- Missions panel ----
@@ -125,10 +137,13 @@ $('#p-miss').addEventListener('click', e => {
     toast(o.name + ' is below the horizon now. Speed up time in the Sky tab.', 3500);
     return;
   }
+  // Troubleshooting mission: break something first. Done before GoTo because in Education mode the first GoTo
+  // only shows a safety question and returns false (22-faults-ui.js).
+  if (m.fix) startFault(m.fix);
   if (doGoto(o)) {
     if (m.minMag && EPS[epI].mag < m.minMag) setEp(4);
     if (m.id === 'cluster') setEp(1);
-    toast('Watch the telescope move! This is what the hand controller does when you press ENTER.', 3500);
+    if (!m.fix) toast('Watch the telescope move! This is what the hand controller does when you press ENTER.', 3500);
   }
 });
 function missionsTick(dt) {
@@ -199,7 +214,7 @@ const WELCOME_TILES = [
     title: 'Drive the telescope',
     text: 'Big arrows and one-tap trips to Saturn, the Moon and more.'
   },
-  { key: 'miss', icon: '🏅', title: 'Missions', text: 'Find 5 targets in the sky and earn badges.' },
+  { key: 'miss', icon: '🏅', title: 'Missions', text: 'Find targets, fix a problem and earn badges.' },
   { key: 'parts', icon: '🔧', title: 'Explore the parts', text: 'Tap any part to learn what it does.' },
   { key: 'setup', icon: '🧰', title: 'Set it up', text: 'Step-by-step setup from the manual.' }
 ];

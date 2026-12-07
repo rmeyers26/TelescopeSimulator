@@ -62,12 +62,15 @@ function applyDefocus(x, c, r) {
   // 'lighten' keeps the brightest copy at each pixel, so a star smeared round the ring stays easy to see and the sky stays the same
   const rings = r < 3 ? [1] : [0.62, 0.8, 0.92, 1];
   let budget = 96; // inner radius ≈ the secondary mirror's shadow (34% of the aperture)
+  // Miscollimated? The outer edge stays put but the dark hole slides off-centre (see 21-faults.js).
+  const hole = typeof collHoleShift === 'function' ? collHoleShift(COLL, r) : { x: 0, y: 0 };
   for (const k of rings) {
+    const slide = (1 - k) / 0.38; // 0 for the outer ring, 1 for the innermost
     const n = Math.min(36, Math.max(8, Math.round((Math.PI * 2 * k * r) / 5)), budget);
     budget -= n;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + k * 2;
-      d.drawImage(seeTmp, Math.cos(a) * r * k, Math.sin(a) * r * k);
+      d.drawImage(seeTmp, Math.cos(a) * r * k + hole.x * slide, Math.sin(a) * r * k + hole.y * slide);
     }
   }
   x.save();

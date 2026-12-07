@@ -885,6 +885,7 @@ function drawEyepiece(c, epo, bare) {
     });
     x.globalAlpha = 1;
   }
+  if (typeof applyMiscollimation === 'function' && !ep.finder && !ep.eye) applyMiscollimation(x, c, ppd); // bad collimation: comet-shaped stars (22-faults-ui.js)
   if (typeof applyDefocus === 'function') applyDefocus(x, c, defocusPx(ep, ppd)); // out of focus? stars become doughnuts (19-focus.js)
   x.restore();
   // the 9×50 finder has a crosshair: put the object where the lines cross and the main telescope is aimed at it
