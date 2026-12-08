@@ -154,3 +154,12 @@ body.nolink .gate{display:block}
 /* ---- night mode: a red filter over everything, like a red torch (keeps your eyes dark-adapted) ---- */
 #redov{position:fixed;inset:0;background:#f00;mix-blend-mode:multiply;pointer-events:none;display:none;z-index:50}
 body.red #redov{display:block}
+
+/* "Underside" view: name tags pinned to the plate and screws (positions are set from the 3D scene every frame) */
+#underLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#underLabels span{position:absolute;background:rgba(8,12,24,.86);color:#e8ecf7;border:1px solid #ff8a3d;border-radius:8px;padding:2px 7px;font-size:12px;white-space:nowrap}
+#underLabels span.r{transform:translate(16px,-50%)}
+#underLabels span.l{transform:translate(calc(-100% - 16px),-50%)}
+#underLabels span::before{content:"";position:absolute;top:50%;width:14px;border-top:1px solid #ff8a3d}
+#underLabels span.r::before{left:-15px}
+#underLabels span.l::before{right:-15px}

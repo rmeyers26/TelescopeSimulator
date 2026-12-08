@@ -1034,6 +1034,20 @@ $('#p-learn').innerHTML = `
  <h3>Ideas to understand</h3>
  <details><summary>How does it know where to point? (plate solving)</summary><div>After the first GoTo following power-on, the S50 Pro runs its automatic initialization: it levels itself, takes the time and place from your phone, then photographs the sky and matches the star pattern to a star map. That tells it where north is. Until then GoTo can land several degrees off – you saw this if you aimed at the Sun before initialization. After every GoTo it plate-solves once more to centre the target precisely.</div></details>
  <details><summary>Why stack many short photos?</summary><div>A single 10 s photo is too noisy for faint things. Averaging N photos cuts random noise by √N while the real signal stays. That is why the picture “clears” as the stack grows.</div></details>
+ <details><summary>What is under the telescope? (quick-release plate and screws)</summary><div>
+  <svg viewBox="0 0 330 190" style="width:100%;max-width:440px;display:block;margin:6px 0" role="img" aria-label="Cross-section of the base with the quick-release plate">
+   <rect x="20" y="32" width="290" height="60" rx="10" fill="#e9ecf1" stroke="#8892a6"/>
+   <text x="238" y="52" text-anchor="middle" font-size="11" fill="#445">Seestar S50 Pro base</text>
+   <rect x="146" y="58" width="38" height="34" fill="#c7ccd6" stroke="#667"/>
+   <rect x="152" y="62" width="26" height="30" fill="#9aa2b2"/>
+   <path d="M108 92 H222 L232 110 H98 Z" fill="#4a4f58" stroke="#aab"/>
+   <rect x="158" y="76" width="14" height="52" fill="#c3c9d4" stroke="#556"/>
+   <g stroke="#556" stroke-width="1.2"><line x1="158" y1="112" x2="172" y2="114"/><line x1="158" y1="118" x2="172" y2="120"/><line x1="158" y1="124" x2="172" y2="126"/></g>
+   <circle cx="205" cy="101" r="3.5" fill="#15171a" stroke="#ff8a3d"/>
+   <g stroke="#ff8a3d" fill="none"><polyline points="160,22 160,60"/><polyline points="98,106 70,106 70,140"/><polyline points="165,128 165,150"/><polyline points="209,101 258,101 258,140"/></g>
+   <g font-size="11" fill="currentColor"><text x="8" y="16">3/8″-16 threaded socket</text><text x="8" y="154">Quick-release plate</text><text x="105" y="166">Mounting screw (stud)</text><text x="226" y="154">Set screw</text></g>
+  </svg>
+  On the bottom of the base is a <b>3/8″-16 threaded socket</b> (the standard camera-tripod thread). A square <b>quick-release plate</b> is held to the base by one slotted <b>mounting screw</b> with a fold-out D-ring, and a tiny <b>set screw</b> locks the plate so it cannot slowly unscrew. The threaded end of the mounting screw is what goes into the tripod. In the 3D view press <b>Underside</b> to lift the telescope off the tripod and look at the plate.</div></details>
  <details><summary>Alt-Az versus EQ mode</summary><div>An alt-az mount turns the sky in the picture as it follows a target (field rotation) and cannot follow targets that pass almost overhead. EQ mode tilts the axis to point at the celestial pole, so one motor follows the sky: no rotation, longer exposures, no blind spot. The price: the optional wedge and a careful polar alignment (errors within 1°).</div></details>
  <details><summary>Light pollution and the Duo-Band filter</summary><div>City glow is broadband and drowns faint broadband targets. The Duo-Band filter passes only Hα and OIII, where emission nebulae glow, and blocks most city light. Nebulae pop; galaxies, clusters and stars dim a lot.</div></details>
  <details><summary>Why a solar filter, and why does GoTo stop early on the Sun?</summary><div>Unfiltered sunlight focused by the lens can burn the sensor in seconds. So GoTo lifts the lens, waits for you to fit the magnetic filter, and then stops a few degrees short so that you must finish the aiming yourself and check the filter is on.</div></details>
