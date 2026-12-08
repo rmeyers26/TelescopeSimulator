@@ -530,12 +530,112 @@ function initScene(canvas) {
   }
   const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.008, 36), dark);
   joint.position.y = 0.001;
+  joint.visible = false; // (the quick-release plate now fills the gap between foot and tripod, so no separate joint ring is drawn)
   eqG.add(joint); // the turning joint at the tripod thread (Ø49 mm)
   const azG = new THREE.Group();
   eqG.add(azG); // azG: everything that turns left/right
   const foot = rrBox(0.14, 0.078, 0.149, 0.026, 0.012, white);
   foot.position.y = 0.039;
   azG.add(foot); // the flat foot (its front step is ~68 mm tall)       // the flat foot
+  // ---- the quick-release plate under the foot (from the underside drawing) ----
+  // A square plate held to the base by ONE slotted "plate mounting screw" (with a fold-out D-ring) and locked by a small set screw. Its 3/8"-16
+  // mounting stud screws into the tripod. The plate sits on the tripod platform, so the whole body is lifted by the plate's thickness.
+  const PLATE_T = 0.006;
+  azG.position.y = PLATE_T;
+  const plateG = new THREE.Group(); // plate spans y = -PLATE_T … 0 in azG coordinates
+  azG.add(plateG);
+  const plateLabels = []; // 3D points (in azG coordinates) that the "Underside" view labels
+  {
+    const metal = new THREE.MeshStandardMaterial({ color: sRGB(0x3a3e45), roughness: 0.42, metalness: 0.75 });
+    const steel = new THREE.MeshStandardMaterial({ color: sRGB(0xaeb4bc), roughness: 0.3, metalness: 0.9 });
+    const darkSteel = new THREE.MeshStandardMaterial({ color: sRGB(0x15171a), roughness: 0.5, metalness: 0.6 });
+    const body = rrBox(0.066, 0.066, PLATE_T, 0.008, 0.0015, metal);
+    body.rotation.x = Math.PI / 2;
+    body.position.y = -PLATE_T / 2;
+    plateG.add(body);
+    // the plate's underside: a fine mesh in four sectors separated by ribs, with a ring round the centre screw
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#2c3036';
+    g.fillRect(0, 0, 256, 256);
+    g.save();
+    g.beginPath();
+    g.roundRect ? g.roundRect(14, 14, 228, 228, 22) : g.rect(14, 14, 228, 228);
+    g.clip();
+    g.strokeStyle = 'rgba(150,158,170,.55)';
+    g.lineWidth = 1.2;
+    for (let k = -256; k < 512; k += 7) {
+      g.beginPath();
+      g.moveTo(k, 0);
+      g.lineTo(k + 256, 256);
+      g.moveTo(k + 256, 0);
+      g.lineTo(k, 256);
+      g.stroke();
+    }
+    g.strokeStyle = '#1a1c20';
+    g.lineWidth = 15; // the ribs: a cross through the centre …
+    g.beginPath();
+    g.moveTo(128, 0);
+    g.lineTo(128, 256);
+    g.moveTo(0, 128);
+    g.lineTo(256, 128);
+    g.stroke();
+    g.beginPath(); // … and a ring round the screw
+    g.arc(128, 128, 54, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+    g.strokeStyle = '#7b8290';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.roundRect ? g.roundRect(10, 10, 236, 236, 26) : g.rect(10, 10, 236, 236);
+    g.stroke(); // a bright rim
+    const under = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.06, 0.06),
+      new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.55, metalness: 0.45 })
+    );
+    under.rotation.x = Math.PI / 2; // faces down
+    under.position.y = -PLATE_T - 0.0002;
+    plateG.add(under);
+    // the 3/8"-16 mounting stud (threaded, with a slot) that screws into the tripod, and the D-ring beside it
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.0048, 0.0048, 0.007, 20), steel);
+    stud.position.y = -PLATE_T - 0.0035;
+    plateG.add(stud);
+    for (let i = 0; i < 4; i++) {
+      const th = new THREE.Mesh(new THREE.TorusGeometry(0.0048, 0.0004, 5, 20).rotateX(Math.PI / 2), darkSteel);
+      th.position.y = -PLATE_T - 0.0012 - i * 0.0014;
+      plateG.add(th);
+    }
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.0095, 0.0006, 0.0013), darkSteel);
+    slot.position.y = -PLATE_T - 0.00705;
+    plateG.add(slot);
+    const dRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.0072, 0.0008, 6, 24, Math.PI * 1.65).rotateX(Math.PI / 2),
+      steel
+    );
+    dRing.position.y = -PLATE_T - 0.0011;
+    dRing.rotation.y = 0.6;
+    plateG.add(dRing);
+    // the small set screw that locks the plate (hex socket)
+    const setScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.0014, 6), darkSteel);
+    setScrew.position.set(0.0145, -PLATE_T - 0.0008, -0.011);
+    plateG.add(setScrew);
+    plateLabels.push(
+      { text: 'Quick-release plate', p: new THREE.Vector3(0.026, -PLATE_T, 0.027), side: 'r' },
+      { text: 'Set screw', p: new THREE.Vector3(0.0145, -PLATE_T - 0.0015, -0.011), side: 'r' },
+      { text: '3/8″-16 mounting screw (D-ring)', p: new THREE.Vector3(0, -PLATE_T - 0.0075, 0), side: 'l' }
+    );
+  }
+  const underLabels = document.createElement('div'); // little name tags, positioned over the 3D view in the "Underside" view
+  underLabels.id = 'underLabels';
+  canvas.parentElement.appendChild(underLabels);
+  plateLabels.forEach(l => {
+    l.el = document.createElement('span');
+    l.el.className = l.side;
+    l.el.textContent = l.text;
+    underLabels.appendChild(l.el);
+  });
+  underLabels.style.display = 'none';
   // logos in soft grey: "☆ Seestar" on the RIGHT side of the foot (it reads correctly from the right, as in the product photos), "S50 Pro" (red S) on the FRONT of the foot's step (as on the real unit)
   function logo(draw, w, x, z, rotY) {
     const c = document.createElement('canvas');
@@ -883,16 +983,23 @@ function initScene(canvas) {
     back: { yaw: 0, pitch: 0.1, dist: 1.1 },
     front: { yaw: Math.PI, pitch: 0.1, dist: 1.1 },
     side: { yaw: -Math.PI / 2, pitch: 0.06, dist: 1.1 },
-    top: { yaw: Math.PI, pitch: 1.45, dist: 1.2 }
+    top: { yaw: Math.PI, pitch: 1.45, dist: 1.2 },
+    under: { yaw: Math.PI, pitch: -0.1, dist: 0.46 } // the unit is lifted off the tripod and tipped back (see SC.update)
   };
   let viewMode = 'orbit';
   function setView(v) {
     viewMode = v;
     SC.follow = null;
+    SC.showBase = v === 'under'; // only the Underside view lifts the telescope off the tripod
+    orbit.ty = SCOPE_H + 0.12 + rig.position.y; // default aim point (rig.position.y = how far the grass/table setting moved everything)
     if (views[v] && v !== 'orbit') {
       Object.assign(orbit, views[v]);
-      SC.follow = v;
-      SC.followBase = views[v].yaw;
+      if (v === 'under')
+        orbit.ty = SCOPE_H + 0.28 + rig.position.y; // aim at the lifted plate
+      else {
+        SC.follow = v;
+        SC.followBase = views[v].yaw;
+      }
     }
   } // Front / Back / Side / Top follow the telescope as it turns
   const ptrs = new Map();
@@ -964,6 +1071,11 @@ function initScene(canvas) {
     }
     tiltG.rotation.x = m.tilt.x * D2R * (1 + 0.03 * Math.sin(t * 5));
     tiltG.rotation.z = m.tilt.z * D2R;
+    // "Underside" view: glide the whole unit up off the tripod and tip it back so its underside faces the camera (and glide it back afterwards)
+    SC._base += ((SC.showBase ? 1 : 0) - SC._base) * 0.12;
+    if (SC._base < 0.002) SC._base = 0;
+    tiltG.position.y = SCOPE_H + 0.3 * SC._base;
+    tiltG.rotation.x += 1.25 * SC._base;
     dewMat.opacity = m.dew * 0.85;
     solar.visible = m.solarFilter;
     cable.visible = m.charger !== 'none';
@@ -1007,15 +1119,32 @@ function initScene(canvas) {
       (m.solarFilter ? 11 : 0) +
       m.eq.wedgeAlt * 0.1 +
       (m.charger !== 'none' ? 13 : 0); // did the telescope move? then the shadows need redrawing
-    if (Math.abs(sig - SC._sig) > 1e-4) {
+    if (Math.abs(sig - SC._sig) > 1e-4 || (SC._base > 0 && SC._base < 1)) {
       SC._sig = sig;
       renderer.shadowMap.needsUpdate = true;
     }
     beam.visible = SC.showBeam;
     if (SC.follow && viewMode !== 'eye') orbit.yaw = SC.followBase + azG.rotation.y; // keep looking at the same side of the body
     updateEye();
+    updateUnderLabels();
     renderer.render(scene, camera);
   };
+  // pin each name tag to its 3D point (only once the unit has settled in the Underside view)
+  const labelPos = new THREE.Vector3();
+  function updateUnderLabels() {
+    const show = SC._base > 0.97 && viewMode !== 'eye';
+    underLabels.style.display = show ? 'block' : 'none';
+    if (!show) return;
+    plateG.updateWorldMatrix(true, false);
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    plateLabels.forEach(l => {
+      labelPos.copy(l.p);
+      azG.localToWorld(labelPos).project(camera);
+      l.el.style.left = ((labelPos.x * 0.5 + 0.5) * w).toFixed(1) + 'px';
+      l.el.style.top = ((-labelPos.y * 0.5 + 0.5) * h).toFixed(1) + 'px';
+    });
+  }
   function updateEye() {
     if (viewMode === 'eye') {
       altG.updateWorldMatrix(true, false); // camera sits at the lens, looking where the lens looks
@@ -1054,6 +1183,8 @@ function initScene(canvas) {
     } else setView(v);
   };
   SC._sig = 0;
+  SC._base = 0; // 0 = standing on the tripod … 1 = lifted and tipped for the Underside view
+  SC.showBase = false;
   SC.vertexCount = () => {
     let n = 0;
     scene.traverse(o => {
