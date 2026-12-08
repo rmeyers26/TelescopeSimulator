@@ -1,0 +1,39 @@
+# Runs automatically on GitHub for every push to main and every pull request.
+# A red X on a PR means the tests (or the formatting check) failed; a green check means they passed.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege: this workflow only needs to read the repository's files.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      # Run on the oldest Node we claim to support (20, see README) and a current one.
+      matrix:
+        node-version: [20, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+      # No "npm ci" step: the project has no dependencies to install.
+      - name: Run unit tests
+        run: npm test
+
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Fails if any JS file is not formatted the way .prettierrc says (fix with: npx prettier@3 --write "js/**/*.js")
+      - name: Check formatting
+        run: npx --yes prettier@3 --check "js/**/*.js" "tests/**/*.js"

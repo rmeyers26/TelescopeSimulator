@@ -38,6 +38,9 @@ js/16-align-wizard.js  Easy alignment wizard: 1-planet (Solar System) and 3-star
 js/17-ux.js            Quick tour, My First Night story, sky compass, swipe tabs, press-and-hold part labels
 js/18-scope-popups.js  Tap the eyepiece/finder to look through it and swap eyepieces; tap the hand controller to pop it out
 js/19-focus.js        Focus knob: slides the primary mirror; out-of-focus stars become doughnuts; per-eyepiece focus
+js/20-align-methods.js SkyAlign (centre any 3 bright objects; the scope identifies them), Auto Two-Star, alignment quality, Utilities menu, Hibernate
+js/21-faults.js       Troubleshooting physics (pure maths, unit-tested): collimation error, what each screw turn does, hints
+js/22-faults-ui.js    Troubleshooting visuals and controls: comet-shaped stars, collimation screw buttons, "Fix the doughnut" mission
 
 seestar.html          the Seestar S50 Pro simulator page (uses js/01 and js/02 from above, plus its own files below)
 css/seestar.css       styling for the Seestar page
@@ -60,9 +63,10 @@ The files are ordinary `<script>` tags, not `import`/`export` modules. Browsers 
 
 - Home screen to choose a telescope (C11 now; smart telescope, refractor and Dobsonian planned).
 - 3D model matched to Celestron's CPC Deluxe 1100 HD and tripod drawings; exploded and cutaway views, labels, left/right/front/rear/top views.
-- NexStar+ hand controller (full keypad) and a simple Education-mode controller with picture Go-to tiles.
+- NexStar+ hand controller (full keypad) and a simple Education-mode controller with picture Go-to tiles. Alignment methods as on the real scope: SkyAlign, Auto Two-Star, Two-Star, One-Star, Solar System, StarSense; the hidden mount error (north offset, tripod tilt) is really measured, and an alignment-quality rating tells you how good the result is. Utilities menu with Hibernate (outside Education mode, powering off loses the alignment unless you hibernate, as on a real CPC).
 - Real sky for any location and time (default Phoenix, AZ at 10 pm), sky chart, eyepiece/finder/naked-eye views, real Moon photo with phase and per-eyepiece scale.
 - Viewing conditions: seeing (steady / average / shimmery), light pollution (dark site → city), and a true "mirrored diagonal / upside-down finder" view.
+- Troubleshooting: the "Fix the doughnut" mission knocks the telescope out of collimation. The out-of-focus star shows an off-centre dark hole (comet-shaped when in focus); turn the three secondary-mirror screws (⟲/⟳ in 1/8 turns) until the hole is centred, then refocus.
 - Education mode, lessons, missions with badges, safety pop-ups, red Night mode, phone layouts.
 
 Simulation only: the RS-232/Link features are not connected to real hardware yet.
@@ -82,3 +86,15 @@ Built from the S50 Pro user manual (V1) and quick guide. It does what the manual
 - **Phones and tablets:** works in portrait and landscape. On a phone the 3D model and the camera's live view share one slot with a switch button (the Device tab shows the 3D unit so you can watch the lights; other tabs show the live view). Touch: press-and-hold the on-screen power button, hold the joystick arrows, tap twice to GO in the wide view, one finger to orbit the 3D model and two fingers to zoom. Buttons are enlarged for fingers, form text is 16 px so iPhones do not zoom the page, and the layout respects notches. Graphics **Auto / High / Fast** (top bar) switches shadows off on slower phones.
 
 The numbers (sensitivity, noise, rates) are a teaching model tuned to look and behave plausibly; they are not measurements of a real unit. Pointing the telephoto lens at the Sun without the solar filter permanently damages the simulated sensor, as the manual warns.
+
+## Code style
+JavaScript is formatted with [Prettier](https://prettier.io) (settings in `.prettierrc`, lines wrap at 120 characters).
+To reformat after editing: `npx prettier@3 --write "js/**/*.js"` (`js/02-catalogs.js` is data and is skipped).
+
+## Tests
+The astronomy math (`js/01-core-astro.js`), the object catalog and sky computation (`js/02-catalogs.js`) and the `store` helper have automated tests, using Node's built-in test runner (Node 20+, nothing to install):
+
+```
+npm test
+```
+Expected values come from independent facts (equinoxes, J2000, a published Moon example), not from the code's own output.
