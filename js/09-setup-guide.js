@@ -63,7 +63,7 @@ const SETUP = [
   },
   {
     t: 'Mount the finderscope',
-    b: 'First slide the quick-release mounting bracket off the finder bracket. Fit it over the two holes at the top left of the rear cell (looking from behind the tube) and fasten the two screws. Put the O-ring on the finder, push the eyepiece end through the front ring (no adjustment screws) and then the rear ring, pressing the spring-loaded pivot screw down if needed. Seat the O-ring in the front ring and hand-tighten the two adjustment screws.',
+    b: 'First slide the quick-release mounting bracket off the finder bracket. The rear cell has two bases for it: fit it over the two holes at the top right of the rear cell (looking from behind the tube) and fasten the two screws. The top left base is kept for the StarSense AutoAlign 2 camera if you fit one. Put the O-ring on the finder, push the eyepiece end through the front ring (no adjustment screws) and then the rear ring, pressing the spring-loaded pivot screw down if needed. Seat the O-ring in the front ring and hand-tighten the two adjustment screws.',
     w: 'If you remove the bracket, never thread the screws all the way back into the rear cell: they can reach and damage the primary mirror.',
     part: 'finder',
     reveal: ['finder'],

@@ -348,15 +348,15 @@ const INFO = {
   },
   starsense: {
     n: 'StarSense AutoAlign 2 camera (optional)',
-    d: 'A small camera on a quick-release shoe on top of the tube that looks along the tube and works out where the scope points by recognising star patterns.',
+    d: 'A small camera (20 mm f/2 lens, 2-megapixel sensor) on a quick-release bracket that looks along the tube and works out where the scope points by recognising star patterns.',
     p: 'Aligns the mount automatically, without you picking stars or knowing the sky.',
     h: 'The camera takes pictures of the sky in a few places. Software matches the star pattern in each picture to a catalogue (plate solving), which gives the true pointing. The mount then corrects its encoder offsets, much like a two-star alignment but done for you.',
-    i: 'Fit it with the StarSense 2 button in the toolbar. When the hand controller starts up it detects the camera and offers to align (ENTER = align now). You can also press Align and choose StarSense AutoAlign 2. It needs a dark sky: it refuses while the Sun is still high. Here this is simulated: the scope slews to three fields, images each, plate-solves, then the alignment error is cleared to within a few arc-minutes.',
+    i: 'Fit it with the StarSense 2 button in the toolbar. When the hand controller starts up it detects the camera and offers to align (ENTER = align now). You can also press Align and choose StarSense AutoAlign 2. It needs a dark sky: it refuses while the Sun is still high. Never point it at the Sun (it can ruin the sensor) and keep its cover cap on in the day. Here this is simulated: the scope slews to three fields, images each, plate-solves, then the alignment error is cleared to within a few arc-minutes.',
     subs: [
       [
         'clamp',
         'Quick-release shoe',
-        'Black quick-release shoe on top of the tube, just behind the dovetail bar and in front of the rear cell; the camera sits on it and two thumbscrews lock it.'
+        'The large bracket slides onto the standard finder base on the rear cell (top left from behind here, opposite the 9x50 finder) and two thumbscrews lock it.'
       ],
       [
         'camera',
@@ -367,9 +367,13 @@ const INFO = {
       [
         'housing',
         'Electronics housing',
-        'Tall rounded case standing across the tube. The back carries the USB socket, the moon icon and the StarSense badge.'
+        'Tall rounded case standing across the tube. The back carries the USB-C socket (for focusing and updates), the AUX socket, the moon icon and the StarSense badge.'
       ],
-      ['cable', 'USB cable', 'Powers the camera and talks to the mount; it runs down to the rear of the telescope.']
+      [
+        'cable',
+        'AUX cable',
+        'Plugs into one of the mount’s AUX ports (never the autoguider port) and carries power and data.'
+      ]
     ],
     spec: [
       ['Needs', 'Clear sky, level mount, approximate time and location'],

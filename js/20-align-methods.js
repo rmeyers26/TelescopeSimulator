@@ -240,7 +240,7 @@ function startStarSense() {
         driver.autoAlign();
         driver.setTracking('sidereal');
         ssRunning = false;
-        hcMsg('StarSense 2', `Aligned ${N}/${N}`, 3.5);
+        hcMsg('StarSense 2', 'Align Success!', 3.5); // the real hand control shows this after the camera's alignment references
         toast(alignDoneText(), 6000);
       }, STARSENSE.solveMs);
       return;

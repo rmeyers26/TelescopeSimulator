@@ -1055,8 +1055,8 @@ M(
   'grip',
   { p: [0, 0, EY], sub: 'eyecup' }
 ); // fold-down eyecup
-const gFind = G('finder', altG, V3(-0.1, 0.4, 0)); // 9x50 finder on a two-ring bracket near the rear cell, off-axis (~10-11 o'clock)
-const FX = -0.095,
+const gFind = G('finder', altG, V3(0.1, 0.4, 0)); // 9x50 finder on a two-ring bracket near the rear cell, off-axis (~1-2 o'clock from behind: the StarSense camera takes the other base)
+const FX = 0.095,
   FY = 0.204,
   fm = (geo, mat, p, sub, r) => M('finder', gFind, geo, mat, { p, sub, r });
 fm(cylZ(0.03, 0.03, 0.2, 40), 'black', [FX, FY, 0.12], 'tube');
@@ -1092,7 +1092,8 @@ fm(cylZ(0.017, 0.017, 0.022, 32), 'rubber', [FX, FY, 0.284], 'eyepiece');
     );
   });
 });
-const gStar = G('starsense', altG, V3(0.1, 0.45, 0.1)); // optional StarSense AutoAlign 2 camera: quick-release shoe on top of the tube, just behind the dovetail bar's end, in front of the rear cell
+const gStar = G('starsense', altG, V3(-0.1, 0.45, 0.1)); // optional StarSense AutoAlign 2 camera on the finder base at the top left of the rear cell (looking from behind), opposite the 9x50 finder
+gStar.rotation.z = (25 * Math.PI) / 180; // tilt about the tube axis so it stands square on the curved rear cell; everything below is built as if it were on top of the tube
 (function () {
   // Shapes follow the Celestron product photos: a tall "gravestone" shaped black case standing across the tube (its flat
   // back faces the observer, with the USB port and badge), a short lens barrel sticking out of the front and pointing along
@@ -1160,8 +1161,8 @@ const gStar = G('starsense', altG, V3(0.1, 0.45, 0.1)); // optional StarSense Au
         V3(0.006, CY + 0.026, ZB + 0.03),
         V3(0.04, CY - 0.005, ZB + 0.034),
         V3(0.088, 0.17, ZB + 0.03),
-        V3(0.112, 0.13, ZB + 0.032),
-        V3(0.118, 0.1, ZB + 0.04)
+        V3(0.112, 0.122, ZB + 0.032),
+        V3(0.116, 0.085, ZB + 0.04)
       ]),
       48,
       0.0019,
