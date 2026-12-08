@@ -123,12 +123,14 @@ function viewFrom(kind) {
       .multiplyScalar(1.5)
       .add(up.clone().multiplyScalar(0.95))
       .add(dir.clone().multiplyScalar(0.2))
-      .add(V3(0, 0.1, 0)); // looking into the open wedge
+      .add(V3(0, 0.1, 0));
+  // looking into the open wedge
   else if (kind === 'light')
     off = ax
       .clone()
       .multiplyScalar(0.75)
-      .add(V3(0, 0.95, 0)); // above the near fork arm, looking into the cut-away tube
+      .add(V3(0, 0.95, 0));
+  // above the near fork arm, looking into the cut-away tube
   else off = V3(2.2, 0.9, -2.3).multiplyScalar(1.1);
   tweenTo(toOrbit(piv.clone().add(off), piv));
 }

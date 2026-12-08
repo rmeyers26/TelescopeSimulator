@@ -298,7 +298,7 @@ const SCOPES = [
       '280 mm (11-inch) mirror – about 1,600× more light than your eye',
       '2800 mm focal length · f/10',
       'NexStar+ hand controller with 40,000-object database',
-      'Optional StarSense camera, Telrad and eyepiece kit'
+      'Optional StarSense AutoAlign 2 camera, Telrad and eyepiece kit'
     ],
     load: () => {}
   }, // the C11 scene is built at start-up, so loading it needs no extra work
@@ -402,6 +402,10 @@ $('#bCut').onclick = () => setCut(!cut.on);
 $('#bStar').onclick = () => {
   toggleHide('starsense');
   $('#bStar').classList.toggle('on', !hidden.has('starsense'));
+  if (POWER.on) {
+    if (hidden.has('starsense')) starSenseCancel();
+    else hcStartup(true); // plugged into a scope that is already on: the controller detects it
+  }
   renderParts();
 };
 // dew shield slides along the tube axis: off = 0.9 m forward, on = seated on the corrector cell

@@ -98,7 +98,7 @@ const SETUP = [
   },
   {
     t: 'Align from the hand control',
-    b: 'With the scope powered and level, use ALIGN on the controller (or StarSense AutoAlign if fitted) and follow the prompts. Tracking starts after alignment. Never slew while someone is looking through the eyepiece.',
+    b: 'With the scope powered and level, use ALIGN on the controller (or StarSense AutoAlign 2 if fitted: it offers to align when the controller starts) and follow the prompts. Tracking starts after alignment. Never slew while someone is looking through the eyepiece.',
     part: 'handset',
     tab: 'ctrl'
   }
