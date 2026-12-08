@@ -75,7 +75,7 @@ function setPower(v) {
   haptic('power');
   if (v) {
     POWER.boot = performance.now();
-    hcMsg('CPC Ready', 'NexStar+ starting', 2.4);
+    hcStartup(); // power-up screens (and the StarSense 2 prompt if the camera is fitted)
     toast(
       'Telescope ON – the red light is lit.' +
         (edu.on ? ' (A real CPC needs re-aligning after power-off; Education mode keeps your alignment.)' : ''),
@@ -85,6 +85,7 @@ function setPower(v) {
     driver._relock();
     if (HIB.on) wakeFromHibernate();
   } else {
+    hcStartupCancel();
     driver.stop();
     HD.az.length = 0;
     HD.alt.length = 0;
@@ -377,44 +378,6 @@ function startAlign(need, planet, auto) {
   } else if (auto) autoPickStar(1);
   else pickAlignStar(1);
 }
-function starSenseAlign() {
-  // simulated: slew to 3 sky fields, image each, plate-solve, then set the alignment
-  if (hidden.has('starsense')) {
-    hcMsg('StarSense', 'Not fitted');
-    return;
-  }
-  const s = driver.s;
-  if (s.parked) driver.unpark();
-  unwind();
-  HC.al = { n: 0, first: null, cur: null };
-  const e0 = { az: s.enc.az, alt: Math.max(25, s.enc.alt) },
-    pts = [
-      { az: e0.az + 25, alt: Math.min(80, e0.alt + 15) },
-      { az: e0.az - 25, alt: Math.min(80, e0.alt + 25) },
-      { az: e0.az, alt: Math.min(80, e0.alt + 10) }
-    ];
-  let i = 0;
-  const next = () => {
-    if (i >= pts.length) {
-      hcMsg('StarSense', 'Solving…');
-      setTimeout(() => {
-        driver.autoAlign();
-        driver.setTracking('sidereal');
-        hcMsg('StarSense', 'Aligned (3 fields)');
-      }, 1400);
-      return;
-    }
-    hcMsg('StarSense', `Slewing ${i + 1}/3`);
-    s.goto = { enc: pts[i] };
-    s.lock = null;
-    s.onArrive = () => {
-      hcMsg('StarSense', `Imaging ${i + 1}/3`);
-      i++;
-      setTimeout(next, 1400);
-    };
-  };
-  next();
-}
 function pickAlignStar(n) {
   const items = OBJ.filter(o => o.type === 'star' && o.mag < 2.3 && o.alt > 20 && !(HC.al.used || []).includes(o))
     .sort((a, b) => a.mag - b.mag)
@@ -496,6 +459,12 @@ function enter() {
 }
 function undo() {
   // BACK: erase a digit, else go up one level; at the top it stops the motors
+  if (starSenseCancel()) {
+    driver.stop();
+    unwind();
+    hcMsg('StarSense 2', 'Cancelled');
+    return;
+  }
   if (HC.mode === 'center' || HC.mode === 'skycenter') {
     unwind();
     driver.stop();
@@ -738,7 +707,7 @@ function key(k) {
     case 'align':
       unwind();
       openPick('Alignment', [
-        ...(hidden.has('starsense') ? [] : [{ label: 'StarSense AutoAlign', sub: 'camera', act: starSenseAlign }]),
+        ...(hidden.has('starsense') ? [] : [{ label: 'StarSense AutoAlign 2', sub: 'camera', act: startStarSense }]),
         { label: 'SkyAlign', sub: '3 bright objects', act: startSkyAlign },
         { label: 'Auto Two-Star Align', sub: 'scope picks', act: () => startAlign(2, false, true) },
         { label: 'Two-Star Align', act: () => startAlign(2) },

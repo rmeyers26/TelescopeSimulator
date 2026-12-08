@@ -103,7 +103,164 @@ const alignDoneText = () => {
   return `Alignment complete – tracking is on. Quality: ${q.label}. ${q.tip}`;
 };
 
+/* ---------------- StarSense AutoAlign 2 (optional camera) ----------------
+   A simulated model of a plate-solving camera: it images a few patches of sky, matches the star patterns to a catalogue
+   and gives the mount its true pointing. The numbers below are the SIMULATOR's settings, not Celestron's specifications.
+   The pure helpers (starSenseFields, starSenseBlocker, startupScreens) have no DOM use so they can be unit-tested. */
+const STARSENSE = {
+  name: 'StarSense AutoAlign 2',
+  fields: 3, // sky patches imaged for one alignment
+  spread: 25, // degrees of azimuth between patches
+  minAlt: 25, // patches stay between these altitudes (clear of the horizon haze and the zenith)
+  maxAlt: 80,
+  imageMs: 1400, // simulated time spent imaging each patch
+  solveMs: 1800, // simulated plate-solving time
+  darkSunAlt: -6 // the Sun must be at least this far below the horizon, or the sky is too bright to see stars
+};
+
+// Where the scope points for each patch: spread around where it points now, kept inside the altitude limits.
+function starSenseFields(enc, o = STARSENSE) {
+  const alt0 = Math.max(o.minAlt, enc.alt),
+    steps = [
+      { daz: o.spread, dalt: 15 },
+      { daz: -o.spread, dalt: 25 },
+      { daz: 0, dalt: 10 }
+    ];
+  return steps
+    .slice(0, o.fields)
+    .map(f => ({ az: norm360(enc.az + f.daz), alt: clamp(alt0 + f.dalt, o.minAlt, o.maxAlt) }));
+}
+
+// Can the camera align right now? null = yes. Otherwise two short hand-controller lines (a, b) and an explanation.
+function starSenseBlocker(st, o = STARSENSE) {
+  if (!st.fitted)
+    return {
+      a: 'StarSense 2',
+      b: 'Not fitted',
+      tip: 'Fit the camera first: press the StarSense 2 button in the toolbar.'
+    };
+  if (st.sunAlt > o.darkSunAlt)
+    return {
+      a: 'Sky too bright',
+      b: 'Wait for dark',
+      tip: 'StarSense 2 needs to see stars. The Sun is still too high: wait for twilight to end (or change the time), or use SkyAlign.'
+    };
+  return null;
+}
+
+// The screens the hand controller shows in turn at power-up. `hot` = the camera was just plugged into a scope that is already on,
+// so only the detection screen is shown (no "CPC Ready" start-up).
+function startupScreens(fitted, place, hot = false) {
+  const list = hot ? [] : [{ a: 'CPC Ready', b: 'NexStar+ starting', sec: 2.4 }];
+  if (fitted) {
+    list.push({ a: 'StarSense 2', b: 'Camera detected', sec: 2 });
+    if (!hot) list.push({ a: 'Time & location', b: place || 'OK', sec: 1.8 });
+  }
+  return list;
+}
+
 /* ---------------- hand-controller steps ---------------- */
+
+let startupId = 0, // bumped on every power-up/power-off so stale startup timers do nothing
+  ssJob = 0; // bumped to cancel a running StarSense alignment
+let ssRunning = false;
+
+// Power-up sequence on the hand controller. With the StarSense camera fitted, it then offers to align.
+function hcStartup(hot = false) {
+  const id = ++startupId,
+    fitted = !hidden.has('starsense'),
+    screens = startupScreens(fitted, typeof loc !== 'undefined' ? loc.name : '', hot);
+  let t = 0;
+  screens.forEach((sc, i) => {
+    setTimeout(() => {
+      if (id === startupId && POWER.on) hcMsg(sc.a, sc.b, sc.sec + 0.4);
+    }, t * 1000);
+    t += sc.sec;
+  });
+  if (!fitted) return;
+  setTimeout(() => {
+    if (id !== startupId || !POWER.on || HC.mode !== 'idle') return;
+    const block = starSenseBlocker({ fitted, sunAlt: SUN.alt });
+    if (block) {
+      hcMsg(block.a, block.b, 3.5);
+      toast(block.tip, 5000);
+      return;
+    }
+    const kept = driver.state().aligned > 0; // Education mode keeps the alignment across power-off
+    openPick('StarSense 2 ready', [
+      { label: kept ? 'Re-align now' : 'Align now', sub: 'ENTER', act: startStarSense },
+      {
+        label: kept ? 'Keep alignment' : 'Skip for now',
+        sub: kept ? `${driver.state().aligned}-star` : 'use ALIGN later',
+        act: () => {
+          unwind();
+          hcMsg(kept ? 'Alignment kept' : 'Skipped', kept ? '' : 'Press ALIGN later', 2.6);
+        }
+      }
+    ]);
+  }, t * 1000);
+}
+function hcStartupCancel() {
+  startupId++;
+  starSenseCancel();
+}
+function starSenseCancel() {
+  const was = ssRunning;
+  ssJob++;
+  ssRunning = false;
+  return was;
+}
+
+// ALIGN ▸ StarSense AutoAlign 2: slew to a few sky patches, image each, plate-solve, then set the alignment.
+function startStarSense() {
+  const block = starSenseBlocker({ fitted: !hidden.has('starsense'), sunAlt: SUN.alt });
+  if (block) {
+    unwind();
+    hcMsg(block.a, block.b, 3);
+    toast(block.tip, 5000);
+    return;
+  }
+  const s = driver.s;
+  if (s.parked) driver.unpark();
+  unwind();
+  HC.al = { n: 0, first: null, cur: null };
+  if (driver.state().tracking === 'off') driver.setTracking('sidereal');
+  const pts = starSenseFields(s.enc),
+    N = pts.length,
+    job = ++ssJob;
+  ssRunning = true;
+  const alive = () => job === ssJob && POWER.on;
+  let i = 0;
+  const next = () => {
+    if (!alive()) return;
+    if (i >= N) {
+      hcMsg('StarSense 2', 'Solving…', 5);
+      setTimeout(() => {
+        if (!alive()) return;
+        driver.autoAlign();
+        driver.setTracking('sidereal');
+        ssRunning = false;
+        hcMsg('StarSense 2', `Aligned ${N}/${N}`, 3.5);
+        toast(alignDoneText(), 6000);
+      }, STARSENSE.solveMs);
+      return;
+    }
+    hcMsg('StarSense 2', `Slewing ${i + 1}/${N}`, 60);
+    s.goto = { enc: pts[i] };
+    s.lock = null;
+    s.onArrive = () => {
+      if (!alive()) return;
+      hcMsg('StarSense 2', `Imaging ${i + 1}/${N}`, 5);
+      i++;
+      setTimeout(next, STARSENSE.imageMs);
+    };
+  };
+  toast(
+    'StarSense AutoAlign 2: the scope will point at a few patches of sky, photograph them and work out where it is pointing.',
+    5000
+  );
+  next();
+}
 
 // ALIGN ▸ SkyAlign: the user slews to any bright object, centres it and presses ENTER, three times.
 function startSkyAlign() {

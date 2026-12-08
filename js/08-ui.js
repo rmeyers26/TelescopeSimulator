@@ -93,7 +93,7 @@ const KID = {
   kit: 'A case of extra eyepieces and colourful filters. Swap eyepieces to zoom in or out; filters can bring out details on planets.',
   finder: 'A mini telescope on top. It sees a wide part of the sky, so you can aim the big telescope more easily.',
   starsense:
-    'A small camera that takes pictures of the stars and works out where the telescope is pointing all by itself.',
+    'A small camera (StarSense AutoAlign 2) that takes pictures of the stars and works out where the telescope is pointing all by itself.',
   telrad:
     'A pointer with no zoom. You look through the window and see red circles floating on the sky – put them on your target.',
   dovetail: 'A metal rail on top of the tube where finders and pointers clip on.',

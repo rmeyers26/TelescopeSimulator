@@ -347,11 +347,11 @@ const INFO = {
     t: [['Crosshairs miss the target', 'Re-align on a distant object using the three screws.']]
   },
   starsense: {
-    n: 'StarSense-style AutoAlign camera (optional)',
+    n: 'StarSense AutoAlign 2 camera (optional)',
     d: 'A small camera clamped to the dovetail that looks along the tube and works out where the scope points by recognising star patterns.',
     p: 'Aligns the mount automatically, without you picking stars or knowing the sky.',
     h: 'The camera takes pictures of the sky in a few places. Software matches the star pattern in each picture to a catalogue (plate solving), which gives the true pointing. The mount then corrects its encoder offsets, much like a two-star alignment but done for you.',
-    i: 'Fit it with the StarSense button in the toolbar. Then press Align on the hand controller and choose StarSense AutoAlign. Here this is simulated: the scope slews to three fields, then the alignment error is cleared to within a few arc-minutes.',
+    i: 'Fit it with the StarSense 2 button in the toolbar. When the hand controller starts up it detects the camera and offers to align (ENTER = align now). You can also press Align and choose StarSense AutoAlign 2. It needs a dark sky: it refuses while the Sun is still high. Here this is simulated: the scope slews to three fields, images each, plate-solves, then the alignment error is cleared to within a few arc-minutes.',
     subs: [
       [
         'clamp',
