@@ -307,7 +307,8 @@ const SCOPES = [
     name: 'Seestar S50 Pro',
     sub: 'Smart telescope by ZWO / Celestron',
     kind: 'All-in-one smart telescope: it finds north, tracks and stacks photos by itself',
-    emoji: '🌟',
+    emoji: '🌟', // fallback if the picture is missing
+    img: 'assets/seestar-s50-pro.jpg', // the card's picture: a render of our own 3D model
     url: 'seestar.html',
     facts: [
       '50 mm apochromatic telephoto (f/5.2, 2.8° field) plus a 63° wide-angle camera',
@@ -322,12 +323,18 @@ const COMING = [
   { e: '🪣', t: 'Dobsonian', s: 'A big mirror on a simple push-around base' }
 ];
 const homeState = { scope: null, thumb: null };
-// One big card for a finished telescope. Seestar-style entries (with a url) show an emoji instead of a snapshot.
+// One big card for a finished telescope. It shows its own picture (`img`), else the live snapshot (C11), else an emoji.
 function scopeCard(sc) {
-  const showThumb = !sc.url && homeState.thumb;
+  const showThumb = !sc.img && !sc.url && homeState.thumb;
+  const bg = sc.img
+    ? `background-image:url(${sc.img});background-position:center 12%`
+    : showThumb
+      ? `background-image:url(${homeState.thumb})`
+      : '';
+  const label = sc.img ? ` role="img" aria-label="${sc.name}"` : '';
   return (
     `<button class="scard main" data-scope="${sc.id}">` +
-    `<div class="im" style="${showThumb ? `background-image:url(${homeState.thumb})` : ''}">${showThumb ? '' : sc.emoji || '🔭'}</div>\n` +
+    `<div class="im" style="${bg}"${label}>${sc.img || showThumb ? '' : sc.emoji || '🔭'}</div>\n` +
     `<div class="bd"><span class="pill">${sc.kind}</span><h3>${sc.name}</h3><div class="sub">${sc.sub}</div>` +
     `<ul>${sc.facts.map(f => `<li>${f}</li>`).join('')}</ul><span class="go">Explore this telescope ▸</span></div></button>`
   );
