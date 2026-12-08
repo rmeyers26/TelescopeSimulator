@@ -348,19 +348,32 @@ const INFO = {
   },
   starsense: {
     n: 'StarSense AutoAlign 2 camera (optional)',
-    d: 'A small camera clamped to the dovetail that looks along the tube and works out where the scope points by recognising star patterns.',
+    d: 'A small camera (20 mm f/2 lens, 2-megapixel sensor) on a quick-release bracket that looks along the tube and works out where the scope points by recognising star patterns.',
     p: 'Aligns the mount automatically, without you picking stars or knowing the sky.',
     h: 'The camera takes pictures of the sky in a few places. Software matches the star pattern in each picture to a catalogue (plate solving), which gives the true pointing. The mount then corrects its encoder offsets, much like a two-star alignment but done for you.',
-    i: 'Fit it with the StarSense 2 button in the toolbar. When the hand controller starts up it detects the camera and offers to align (ENTER = align now). You can also press Align and choose StarSense AutoAlign 2. It needs a dark sky: it refuses while the Sun is still high. Here this is simulated: the scope slews to three fields, images each, plate-solves, then the alignment error is cleared to within a few arc-minutes.',
+    i: 'Fit it with the StarSense 2 button in the toolbar. At start-up the hand controller detects it and offers to align. ALIGN offers Auto Align (the camera does everything) and Manual Align (you point at two or three clear patches of sky and it solves each one). After the first alignment the controller runs Center Calibrate: centre a bright star in the finder (ENTER) and then in a high-power eyepiece (ALIGN) so the camera knows where the eyepiece looks. MENU ▸ StarSense holds Precise GoTo (after each slew the camera nudges the scope so the object sits in the middle), Plate Solve (shows where the tube really points), Center Calibrate, Polar Align (equatorial mounts only), Version, Settings and Factory Reset. It needs a dark sky and refuses while the Sun is high. Never point it at the Sun (it can ruin the sensor) and keep its cover cap on in the day. Here it is simulated, with the menu and flow following the Celestron manual.',
     subs: [
       [
         'clamp',
         'Quick-release shoe',
-        'Finder-style shoe on the top right of the rear cell, opposite the 9x50 finder; the camera slides in and locks with a thumbscrew.'
+        'The large bracket slides onto the standard finder base on the rear cell (top left from behind here, opposite the 9x50 finder) and two thumbscrews lock it.'
       ],
-      ['camera', 'Camera barrel', 'Holds the lens; the orange ring is an accent.'],
+      [
+        'camera',
+        'Camera barrel',
+        'Short lens barrel pointing along the tube; the orange rings are an accent and CELESTRON is printed on the side.'
+      ],
       ['lens', 'Lens', 'Wide-field lens facing forward along the tube.'],
-      ['housing', 'Electronics housing', 'Oval case with the sensor electronics and connector.']
+      [
+        'housing',
+        'Electronics housing',
+        'Tall rounded case standing across the tube. The back carries the USB-C socket (for focusing and updates), the AUX socket, the moon icon and the StarSense badge.'
+      ],
+      [
+        'cable',
+        'AUX cable',
+        'Plugs into one of the mount’s AUX ports (never the autoguider port) and carries power and data.'
+      ]
     ],
     spec: [
       ['Needs', 'Clear sky, level mount, approximate time and location'],

@@ -1055,8 +1055,8 @@ M(
   'grip',
   { p: [0, 0, EY], sub: 'eyecup' }
 ); // fold-down eyecup
-const gFind = G('finder', altG, V3(-0.1, 0.4, 0)); // 9x50 finder on a two-ring bracket near the rear cell, off-axis (~10-11 o'clock)
-const FX = -0.095,
+const gFind = G('finder', altG, V3(0.1, 0.4, 0)); // 9x50 finder on a two-ring bracket near the rear cell, off-axis (~1-2 o'clock from behind: the StarSense camera takes the other base)
+const FX = 0.095,
   FY = 0.204,
   fm = (geo, mat, p, sub, r) => M('finder', gFind, geo, mat, { p, sub, r });
 fm(cylZ(0.03, 0.03, 0.2, 40), 'black', [FX, FY, 0.12], 'tube');
@@ -1092,40 +1092,176 @@ fm(cylZ(0.017, 0.017, 0.022, 32), 'rubber', [FX, FY, 0.284], 'eyepiece');
     );
   });
 });
-const gStar = G('starsense', altG, V3(0.12, 0.4, 0)); // optional plate-solving camera on a finder-style quick-release shoe, top right of the rear cell (mirrors the 9x50 finder on the left)
+const gStar = G('starsense', altG, V3(-0.1, 0.45, 0.1)); // optional StarSense AutoAlign 2 camera on the finder base at the top left of the rear cell (looking from behind), opposite the 9x50 finder
+gStar.rotation.z = (25 * Math.PI) / 180; // tilt about the tube axis so it stands square on the curved rear cell; everything below is built as if it were on top of the tube
 (function () {
-  const SX = 0.095,
-    SY = 0.205,
-    sm = (geo, mat, p, sub, r) => M('starsense', gStar, geo, mat, { p, sub, r });
-  // quick-release shoe screwed to the rear cell, with the camera's dovetail foot and a locking screw
-  sm(new THREE.BoxGeometry(0.05, 0.05, 0.1), 'black', [SX, 0.135, 0.1], 'clamp');
-  sm(new THREE.BoxGeometry(0.04, 0.01, 0.1), 'blackg', [SX, 0.164, 0.1], 'clamp');
-  sm(cylZ(0.004, 0.004, 0.014, 12).rotateY(Math.PI / 2), 'silver', [SX + 0.031, 0.14, 0.1], 'clamp');
-  sm(ribbed(0.007, 0.008, 10, 0.14).rotateZ(Math.PI / 2), 'silver', [SX + 0.041, 0.14, 0.1], 'clamp');
-  sm(new THREE.BoxGeometry(0.044, 0.03, 0.06), 'blackg', [SX, 0.183, 0.1], 'clamp'); // riser to the camera
-  // camera: lens barrel pointing forward along the tube, orange accent ring, oval electronics housing at the back
-  sm(cylZ(0.03, 0.03, 0.105, 48), 'black', [SX, SY, 0.075], 'camera');
-  sm(cylZ(0.0345, 0.0345, 0.025, 48), 'blackg', [SX, SY, 0.1], 'camera');
-  sm(cylZ(0.0315, 0.0315, 0.004, 48), 'orange', [SX, SY, 0.114], 'camera');
-  sm(new THREE.TorusGeometry(0.0302, 0.0016, 8, 48), 'silver', [SX, SY, 0.0225], 'camera');
-  sm(new THREE.RingGeometry(0.022, 0.0285, 40), 'black', [SX, SY, 0.0221], 'camera', [0, Math.PI, 0]);
-  sm(new THREE.CircleGeometry(0.022, 40), 'glass', [SX, SY, 0.0219], 'lens', [0, Math.PI, 0]);
-  const sh = new THREE.Shape();
-  sh.absellipse(0, 0, 0.0375, 0.0525, 0, Math.PI * 2, false);
+  // Shapes follow the Celestron product photos: a tall "gravestone" shaped black case standing across the tube (its flat
+  // back faces the observer, with the USB port and badge), a short lens barrel sticking out of the front and pointing along
+  // the tube, and an angled black shoe with two thumbscrews. Heights are metres above the tube axis (tube top = 0.15,
+  // dovetail bar top = 0.1655); z runs toward the rear (+z), so the lens points toward -z.
+  const sm = (geo, mat, p, sub, r) => M('starsense', gStar, geo, mat, { p, sub, r });
+  const ZP = 0.2, // front face of the case (depth 0.012 -> back face at about 0.212, just short of the rear cell)
+    PB = 0.172, // bottom of the case, resting on the shoe
+    PH = 0.105, // case height
+    PW = 0.075, // case width
+    SY = PB + 0.034; // lens barrel axis: low on the case, as in the photos
+
+  // ---- shoe: a block screwed to the tube top, the dovetail plate with slots, a raised collar under the barrel ----
+  sm(new THREE.BoxGeometry(0.06, 0.0255, 0.062), 'black', [0, 0.15275, 0.1825], 'clamp'); // block through the tube skin
+  sm(new THREE.BoxGeometry(0.088, 0.006, 0.066), 'blackg', [0, 0.1685, 0.182], 'clamp'); // dovetail plate
+  [-0.026, 0, 0.026].forEach(x =>
+    sm(new THREE.BoxGeometry(0.011, 0.0006, 0.032), 'black', [x, 0.1717, 0.182], 'clamp')
+  ); // slots
+  sm(new THREE.BoxGeometry(0.046, 0.0105, 0.05), 'blackg', [0, 0.17675, 0.172], 'clamp'); // collar block under the barrel
+  sm(cylZ(0.0035, 0.0035, 0.006, 10).rotateY(Math.PI / 2), 'silver', [0.0255, 0.1775, 0.172], 'clamp'); // clamp screw head
+  // two thumbscrews poking out of the left edge of the plate (shaft + ribbed knob)
+  [0.158, 0.19].forEach(z => {
+    sm(cylZ(0.0028, 0.0028, 0.02, 10).rotateY(Math.PI / 2), 'silver', [-0.054, 0.1685, z], 'clamp');
+    sm(ribbed(0.0058, 0.011, 10, 0.14).rotateZ(Math.PI / 2), 'silver', [-0.0645, 0.1685, z], 'clamp');
+  });
+
+  // ---- the case: round top, straight sides, rounded bottom corners; matte black ----
+  const R = PW / 2,
+    rb = 0.012,
+    sh = new THREE.Shape(),
+    top = PH / 2 - R; // centre of the top semicircle, relative to the case centre
+  sh.moveTo(-R, -PH / 2 + rb);
+  sh.lineTo(-R, top);
+  sh.absarc(0, top, R, Math.PI, 0, true); // over the top
+  sh.lineTo(R, -PH / 2 + rb);
+  sh.absarc(R - rb, -PH / 2 + rb, rb, 0, -Math.PI / 2, true); // bottom right corner
+  sh.lineTo(-R + rb, -PH / 2);
+  sh.absarc(-R + rb, -PH / 2 + rb, rb, -Math.PI / 2, -Math.PI, true); // bottom left corner
+  const CY = PB + PH / 2; // vertical centre of the case
   sm(
     new THREE.ExtrudeGeometry(sh, {
-      depth: 0.012,
+      depth: 0.01,
       bevelEnabled: true,
       bevelSize: 0.002,
       bevelThickness: 0.002,
-      bevelSegments: 2,
+      bevelSegments: 3,
       curveSegments: 32
     }),
     'blackg',
-    [SX, SY + 0.015, 0.118],
+    [0, CY, ZP],
     'housing'
   );
-  sm(cylZ(0.004, 0.004, 0.003, 10), 'black', [SX + 0.017, SY - 0.012, 0.133], 'housing'); // cable socket
+  const ZB = ZP + 0.014; // back face of the case
+  // recessed connector panel at the top of the back, with the USB socket, two screw holes and a plug with its cable
+  sm(new THREE.BoxGeometry(0.034, 0.028, 0.0016), 'blackg', [0, CY + 0.027, ZB + 0.0008], 'housing');
+  sm(new THREE.BoxGeometry(0.014, 0.0075, 0.0024), 'steel', [0, CY + 0.029, ZB + 0.0012], 'housing');
+  [-0.0185, 0.0185].forEach(x =>
+    sm(new THREE.CircleGeometry(0.0034, 16), 'black', [x, CY + 0.036, ZB + 0.0004], 'housing')
+  );
+  sm(new THREE.BoxGeometry(0.016, 0.009, 0.014), 'black', [0, CY + 0.029, ZB + 0.008], 'cable'); // plug
+  sm(
+    new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        V3(0, CY + 0.029, ZB + 0.015),
+        V3(0.006, CY + 0.026, ZB + 0.03),
+        V3(0.04, CY - 0.005, ZB + 0.034),
+        V3(0.088, 0.17, ZB + 0.03),
+        V3(0.112, 0.122, ZB + 0.032),
+        V3(0.116, 0.085, ZB + 0.04)
+      ]),
+      48,
+      0.0019,
+      8,
+      false
+    ),
+    'black',
+    [0, 0, 0],
+    'cable'
+  );
+  // moon (night-vision) icon and the StarSense shield badge, printed on the back
+  (function () {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 300;
+    const x = c.getContext('2d');
+    x.strokeStyle = '#9aa0ad';
+    x.lineWidth = 6;
+    x.beginPath();
+    x.arc(128, 46, 20, 0.5, Math.PI * 1.55, false); // thin crescent outline
+    x.stroke();
+    x.beginPath();
+    x.arc(138, 38, 20, Math.PI * 1.45, 0.65, true);
+    x.stroke();
+    // shield: black fill, white outline, chrome S with a star
+    x.beginPath();
+    x.moveTo(60, 110);
+    x.lineTo(196, 110);
+    x.quadraticCurveTo(204, 110, 204, 120);
+    x.lineTo(204, 258);
+    x.quadraticCurveTo(204, 290, 128, 292);
+    x.quadraticCurveTo(52, 290, 52, 258);
+    x.lineTo(52, 120);
+    x.quadraticCurveTo(52, 110, 60, 110);
+    x.closePath();
+    x.fillStyle = '#0b0c10';
+    x.fill();
+    x.strokeStyle = '#e8eaf0';
+    x.lineWidth = 7;
+    x.stroke();
+    x.fillStyle = '#e8eaf0';
+    x.font = 'bold 120px serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText('S', 122, 200);
+    x.font = 'bold 34px sans-serif';
+    x.fillText('★', 172, 140); // star
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    const m = sm(new THREE.PlaneGeometry(0.05, 0.05 * (300 / 256)), 'label', [0, PB + 0.0335, ZB + 0.0004], 'housing');
+    m.material.map = t;
+    m.material.needsUpdate = true;
+    m.castShadow = false;
+  })();
+  // small screw hole on the front face, low on the right (as in the photos)
+  sm(new THREE.CircleGeometry(0.0042, 16), 'black', [0.0235, PB + 0.012, ZP - 0.0022], 'housing', [0, Math.PI, 0]);
+
+  // ---- lens barrel: sleeve + two orange rings + main barrel + wider front bezel with a thin silver ring ----
+  sm(cylZ(0.0255, 0.0255, 0.0305, 48), 'black', [0, SY, ZP - 0.0152], 'camera'); // rear sleeve into the case
+  [ZP - 0.0215, ZP - 0.0275].forEach(z => sm(cylZ(0.0268, 0.0268, 0.0024, 48), 'orange', [0, SY, z], 'camera')); // orange rings
+  sm(cylZ(0.0295, 0.0295, 0.0425, 48), 'black', [0, SY, ZP - 0.0555], 'camera'); // main barrel
+  sm(cylZ(0.0325, 0.0325, 0.008, 48), 'blackg', [0, SY, ZP - 0.0805], 'camera'); // front bezel
+  const ZF = ZP - 0.0845; // front face of the barrel
+  sm(new THREE.TorusGeometry(0.0318, 0.0013, 8, 48), 'silver', [0, SY, ZF + 0.0006], 'camera'); // thin silver ring
+  sm(new THREE.RingGeometry(0.0225, 0.0305, 40), 'black', [0, SY, ZF - 0.0003], 'camera', [0, Math.PI, 0]);
+  sm(new THREE.CircleGeometry(0.0225, 40), 'glass', [0, SY, ZF - 0.0004], 'lens', [0, Math.PI, 0]); // lens
+  // CELESTRON lettering and swirl on the main barrel, running round it, one on each side
+  (function () {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 128;
+    const x = c.getContext('2d');
+    x.translate(256, 64);
+    x.rotate(Math.PI); // see note in the tube badge: orientation tested on screen
+    x.fillStyle = '#f2f3f6';
+    x.font = 'bold 62px sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    if ('letterSpacing' in x) x.letterSpacing = '4px';
+    x.fillText('CELESTRON', 30, 2);
+    x.beginPath();
+    x.arc(-222, 0, 16, 1.0, Math.PI * 2 + 0.2, false); // little swirl mark, kept apart from the lettering
+    x.lineWidth = 8;
+    x.strokeStyle = '#f2f3f6';
+    x.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 4;
+    const len = 1.5;
+    [Math.PI / 2, -Math.PI / 2].forEach(mid => {
+      const g = new THREE.CylinderGeometry(0.0301, 0.0301, 0.011, 24, 1, true, mid - len / 2, len);
+      g.rotateX(Math.PI / 2);
+      const m = sm(g, 'label', [0, SY, ZP - 0.0555], 'camera');
+      m.material.map = t;
+      m.material.needsUpdate = true;
+      m.castShadow = false;
+    });
+  })();
 })();
 const gTel = G('telrad', altG, V3(0, 0.32, 0)); // Telrad reflex sight: long battery body, tall rear tower with a pitched roof and tilted glass, knobs on the back
 (function () {

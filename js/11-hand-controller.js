@@ -16,7 +16,9 @@ const HC = {
   al: { n: 0, first: null, cur: null },
   opt: false,
   num: null,
-  info: null
+  info: null,
+  cal: null, // Center Calibrate in progress: { o: star, step: 'finder' | 'eyepiece' }
+  sm: null // StarSense Manual Align in progress: { pts: [...], busy }
 };
 const HCS = { allowSun: false, revUD: true }; // Database Setup / Scope Setup switches (NexStar+ "Allow Sun", Up/Down reversal)
 const hcMsg = (a, b, s) => {
@@ -142,6 +144,13 @@ function hcDraw() {
   } else if (HC.mode === 'skycenter') {
     a = `SkyAlign ${HC.al.pts.length + 1} of 3`;
     b = 'Centre it + ENTER';
+  } else if (HC.mode === 'calib') {
+    const c = HC.cal;
+    a = st.slewing ? `Slewing to ${c.o.name}` : c.step === 'finder' ? `Finder: ${c.o.name}` : `Eyepiece: ${c.o.name}`;
+    b = st.slewing ? '' : c.step === 'finder' ? 'Centre it, ENTER' : 'Centre it, ALIGN';
+  } else if (HC.mode === 'ssmanual') {
+    a = `Manual align ${HC.sm.pts.length + 1}`;
+    b = HC.sm.busy ? 'Imaging…' : 'Clear sky + ENTER';
   } else if (HC.mode === 'center') {
     a = st.slewing ? `Slewing to ${HC.al.cur.name}` : `Center ${HC.al.cur.name}`;
     b = st.slewing ? '' : 'Use arrows, then ENTER';
@@ -344,7 +353,8 @@ function doGoto(o, after, ok) {
     toast(o.name + ' is below the horizon');
     return false;
   }
-  driver.s.onArrive = after || null;
+  preciseId++; // any Precise GoTo still waiting for an earlier slew is now stale
+  driver.s.onArrive = () => preciseGotoAfter(o, after || null); // StarSense Precise GoTo (when fitted) runs first
   if (OBJ.includes(o)) {
     selObj = o;
     fillSelBox();
@@ -430,6 +440,10 @@ function enter() {
     unwind();
   } else if (HC.mode === 'skycenter') {
     skyAlignAccept();
+  } else if (HC.mode === 'calib') {
+    calibAccept();
+  } else if (HC.mode === 'ssmanual') {
+    ssManualAccept();
   } else if (HC.mode === 'center') {
     if (driver.state().slewing) {
       hcMsg('Wait', 'Still slewing');
@@ -465,10 +479,18 @@ function undo() {
     hcMsg('StarSense 2', 'Cancelled');
     return;
   }
-  if (HC.mode === 'center' || HC.mode === 'skycenter') {
+  if (HC.mode === 'center' || HC.mode === 'skycenter' || HC.mode === 'calib' || HC.mode === 'ssmanual') {
+    const calib = HC.mode === 'calib';
+    HC.cal = HC.sm = null;
     unwind();
     driver.stop();
-    hcMsg('Alignment', 'cancelled');
+    hcMsg(calib ? 'Calibration' : 'Alignment', 'cancelled');
+    return;
+  }
+  if (HC.cal && HC.mode === 'idle') {
+    HC.cal = null; // BACK while the scope is still slewing to the calibration star
+    driver.stop();
+    hcMsg('Calibration', 'cancelled');
     return;
   }
   if (HC.mode === 'num' && HC.num.str) {
@@ -567,6 +589,7 @@ function key(k) {
     case 'menu':
       unwind();
       openPick('Menu', [
+        ...(hidden.has('starsense') ? [] : [{ label: 'StarSense', sub: 'camera menu', act: starSenseMenu }]),
         {
           label: 'Tracking mode',
           act: () =>
@@ -705,9 +728,22 @@ function key(k) {
       ]);
       break;
     case 'align':
+      if (HC.mode === 'calib') {
+        calibAccept(); // the ALIGN key finishes step 2 of Center Calibrate
+        break;
+      }
+      if (HC.mode === 'ssmanual') {
+        ssManualAccept();
+        break;
+      }
       unwind();
       openPick('Alignment', [
-        ...(hidden.has('starsense') ? [] : [{ label: 'StarSense AutoAlign 2', sub: 'camera', act: startStarSense }]),
+        ...(hidden.has('starsense')
+          ? []
+          : [
+              { label: 'Auto Align', sub: 'StarSense', act: startStarSense },
+              { label: 'Manual Align', sub: 'StarSense', act: startStarSenseManual }
+            ]),
         { label: 'SkyAlign', sub: '3 bright objects', act: startSkyAlign },
         { label: 'Auto Two-Star Align', sub: 'scope picks', act: () => startAlign(2, false, true) },
         { label: 'Two-Star Align', act: () => startAlign(2) },

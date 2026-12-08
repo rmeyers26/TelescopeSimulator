@@ -13,9 +13,9 @@ function schem(sel, rays) {
   s += `<rect ${c('dew')} x="26" y="41" width="96" height="88" fill-opacity=".5" stroke-dasharray="4 3"/>`;
   s += `<rect ${c('tube')} x="122" y="43" width="138" height="84"/>`;
   s += `<rect ${c('dovetail')} x="150" y="37" width="100" height="6"/>`;
-  s += `<rect ${c('starsense')} x="128" y="22" width="26" height="15" rx="3"/>`;
   s += `<rect ${c('telrad')} x="158" y="22" width="42" height="15" rx="2"/>`;
   s += `<rect ${c('finder')} x="206" y="14" width="66" height="16" rx="3"/><line x1="220" y1="30" x2="220" y2="43" stroke="#5d6b93"/><line x1="250" y1="30" x2="250" y2="43" stroke="#5d6b93"/>`;
+  s += `<rect ${c('starsense')} x="236" y="9" width="20" height="31" rx="8"/>`; // on top of the tube behind the dovetail end, drawn over the finder
   s += `<rect ${c('corrector')} x="120" y="46" width="4" height="78"/>`;
   s += `<rect ${c('secondary')} x="114" y="72" width="20" height="26" rx="2"/>`;
   s += `<path ${c('primary')} d="M250 46 Q259 85 250 124" fill="none" stroke-width="6"/>`;
