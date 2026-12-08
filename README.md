@@ -46,7 +46,7 @@ seestar.html          the Seestar S50 Pro simulator page (uses js/01 and js/02 f
 css/seestar.css       styling for the Seestar page
 js/s50/s50-model.js   specs (from the S50 Pro manual), sky/weather, power button + indicator-light language, mount state machine (boot, connection, initialization, GoTo, tracking, zero position, EQ mode, solar safety)
 js/s50/s50-imaging.js telephoto + wide-angle imaging: star fields, galaxies, nebulae, Milky Way, stacking with realistic noise, star trails, Sun / Moon / scenery renderers
-js/s50/s50-scene.js   Three.js 3D model of the S50 Pro on its carbon tripod: the whole L-shaped body turns, the slab-shaped head hangs from a pivot at its top and tilts (EQ wedge, solar filter, indicator lights), photo-realistic rendering, sky dome, orbit camera
+js/s50/s50-scene.js   Three.js 3D model of the S50 Pro on its carbon tripod: the whole L-shaped body turns, the slab-shaped head hangs from a pivot at its top and tilts sideways about the front-back axis, with the lens window on its right-hand side face, the same side as the logo (EQ wedge, solar filter, indicator lights), photo-realistic rendering, sky dome, orbit camera
 js/s50/s50-app.js     the phone app and device controls: tabs, connection wizard, modes, targets, EQ set-up, album (JPEG / FITS / video)
 js/s50/s50-live.js    live view and overlays, photo / video capture, scenarios, learn text, main loop and start-up
 ```

@@ -875,7 +875,7 @@ function initScene(canvas) {
     ring.position.y = HB + 0.022;
     altG.add(ring);
   }
-  const nose = rrBox(0.098, 0.132, 0.006, 0.049, 0.0025, white);
+  const nose = rrBox(0.056, 0.128, 0.006, 0.028, 0.0025, white);
   nose.position.set(0, -0.027, -HT / 2 - 0.0015);
   altG.add(nose); // a raised boss round the window
   const zF = -HT / 2 - 0.0045; // z of the boss's front face
@@ -885,10 +885,10 @@ function initScene(canvas) {
     clearcoat: 0.8,
     clearcoatRoughness: 0.15
   });
-  const frame = rrBox(0.088, 0.12, 0.002, 0.044, 0.0008, rimMat);
+  const frame = rrBox(0.05, 0.114, 0.002, 0.025, 0.0008, rimMat);
   frame.position.set(0, -0.03, zF - 0.0028);
   altG.add(frame); // silver ring
-  const win = rrBox(0.08, 0.112, 0.002, 0.04, 0.0008, blackGlass);
+  const win = rrBox(0.044, 0.106, 0.002, 0.022, 0.0008, blackGlass);
   win.position.set(0, -0.03, zF - 0.0036);
   altG.add(win); // dark window (almost flush, as on the real unit)
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0285, 0.0305, 0.004, 48).rotateX(Math.PI / 2), dark);
@@ -918,38 +918,50 @@ function initScene(canvas) {
   );
   cam2.position.set(0, -0.064, zF - 0.004);
   altG.add(cam2);
-  // Spin the whole window (boss, rim, black glass, big lens, small camera) a quarter turn CLOCKWISE as seen from the front: the pill now lies on its side.
-  // Trick: put those parts in a group centred on the window, then rotate the group about the face's normal (z). Child positions become relative to the group.
+  // THE WINDOW IS ON THE HEAD'S RIGHT-HAND SIDE FACE (+x, the same side as the "Seestar" logo), not on the front.
+  // Trick: the window parts above were modelled on a "front" face (−z). Put them in a group and turn the group a quarter turn about y so that −z becomes +x;
+  // shifting the group by (HW − HT)/2 moves them from the 71 mm-deep front face out to the side face, which is 140 mm across.
+  // The side face is only 71 mm deep, so the pill stands upright: big lens on top, small camera below.
   const WIN_Y = -0.05,
+    sideG = new THREE.Group(),
     lensG = new THREE.Group();
+  sideG.position.set((HW - HT) / 2, 0, 0);
+  sideG.rotation.y = -Math.PI / 2;
+  altG.add(sideG);
   lensG.position.set(0, WIN_Y, 0);
-  lensG.rotation.z = Math.PI / 2;
-  altG.add(lensG);
+  sideG.add(lensG);
   [nose, frame, win, collar, bezelL, lens, lens2, bezel2, cam2].forEach(m => {
     m.position.y -= WIN_Y;
     lensG.add(m);
   });
   nose.position.y = frame.position.y = win.position.y = 0; // the pill is centred on the group
-  [collar, bezelL, lens, lens2].forEach(m => (m.position.y = 0.026));
-  [bezel2, cam2].forEach(m => (m.position.y = -0.04)); // big lens at one end of the pill, small camera at the other
+  [collar, bezelL, lens, lens2].forEach(m => {
+    m.position.y = 0.027;
+    m.scale.set(0.64, 0.64, 1); // smaller lenses to fit the narrow pill
+  });
+  [bezel2, cam2].forEach(m => {
+    m.position.y = -0.036;
+    m.scale.set(0.62, 0.62, 1);
+  });
   const dewMat = new THREE.MeshBasicMaterial({ color: 0xdde8f0, transparent: true, opacity: 0, depthWrite: false }); // fog on the lens (dew)
   const dewDisc = new THREE.Mesh(new THREE.CircleGeometry(0.04, 48).rotateY(Math.PI), dewMat);
-  dewDisc.position.set(-0.026, -0.05, zF - 0.0085);
-  altG.add(dewDisc);
+  dewDisc.position.set(0, WIN_Y + 0.027, zF - 0.0085);
+  dewDisc.scale.setScalar(0.5);
+  sideG.add(dewDisc);
   const solar = new THREE.Group();
-  altG.add(solar);
-  solar.visible = false; // magnetic solar filter, stuck on the front of the head
+  sideG.add(solar);
+  solar.visible = false; // magnetic solar filter, stuck over the window
   {
     const cap = new THREE.Mesh(
       new THREE.CylinderGeometry(0.052, 0.052, 0.006, 40).rotateX(Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: 0x2a2218, roughness: 0.3, metalness: 0.6 })
     );
-    cap.position.set(0, -0.05, zF - 0.0085);
-    cap.scale.x = 1.3;
+    cap.position.set(0, WIN_Y, zF - 0.0085);
+    cap.scale.set(0.62, 1.2, 1); // an upright oval that covers the whole pill
     solar.add(cap);
     const rimR = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.002, 8, 40), legMetal);
-    rimR.position.set(0, -0.05, zF - 0.0115);
-    rimR.scale.x = 1.3;
+    rimR.position.set(0, WIN_Y, zF - 0.0115);
+    rimR.scale.set(0.62, 1.2, 1);
     solar.add(rimR);
   }
 
@@ -973,6 +985,7 @@ function initScene(canvas) {
     new THREE.LineBasicMaterial({ color: 0x4da3ff, transparent: true, opacity: 0.7 })
   );
   beam.visible = false;
+  beam.rotation.y = -Math.PI / 2; // along the head's +x: out of the window
   altG.add(beam);
 
   /* ---- orbit camera (drag to rotate, wheel / pinch to zoom) ---- */
@@ -982,7 +995,7 @@ function initScene(canvas) {
     orbit: null,
     back: { yaw: 0, pitch: 0.1, dist: 1.1 },
     front: { yaw: Math.PI, pitch: 0.1, dist: 1.1 },
-    side: { yaw: -Math.PI / 2, pitch: 0.06, dist: 1.1 },
+    side: { yaw: Math.PI / 2, pitch: 0.06, dist: 1.1 },
     top: { yaw: Math.PI, pitch: 1.45, dist: 1.2 },
     under: { yaw: Math.PI, pitch: -0.1, dist: 0.46 } // the unit is lifted off the tripod and tipped back (see SC.update)
   };
@@ -1060,14 +1073,14 @@ function initScene(canvas) {
       eqG.rotation.x = -(90 - m.eq.wedgeAlt) * D2R;
       eqG.position.y = 0.03;
       wedge.visible = true;
-      azG.rotation.y = Math.PI - H;
-      altG.rotation.x = e.dec * D2R;
+      azG.rotation.y = Math.PI - H + Math.PI / 2; // (+90°: the lens looks out of the body's right side)
+      altG.rotation.z = e.dec * D2R;
     } else {
       eqG.rotation.x = m.mountMode === 'eq' ? -(90 - m.eq.wedgeAlt) * D2R : 0;
       eqG.position.y = m.mountMode === 'eq' ? 0.03 : 0;
       wedge.visible = m.mountMode === 'eq';
-      azG.rotation.y = -m.az * D2R;
-      altG.rotation.x = m.alt * D2R;
+      azG.rotation.y = Math.PI / 2 - m.az * D2R; // the lens looks out of the body's right side, so turn the body 90° more
+      altG.rotation.z = m.alt * D2R; // the head tips about the front-back axis, lifting the window
     }
     tiltG.rotation.x = m.tilt.x * D2R * (1 + 0.03 * Math.sin(t * 5));
     tiltG.rotation.z = m.tilt.z * D2R;
@@ -1124,7 +1137,7 @@ function initScene(canvas) {
       renderer.shadowMap.needsUpdate = true;
     }
     beam.visible = SC.showBeam;
-    if (SC.follow && viewMode !== 'eye') orbit.yaw = SC.followBase + azG.rotation.y; // keep looking at the same side of the body
+    if (SC.follow && viewMode !== 'eye') orbit.yaw = SC.followBase + azG.rotation.y - Math.PI / 2; // keep looking at the same side of the body
     updateEye();
     updateUnderLabels();
     renderer.render(scene, camera);
@@ -1149,9 +1162,10 @@ function initScene(canvas) {
     if (viewMode === 'eye') {
       altG.updateWorldMatrix(true, false); // camera sits at the lens, looking where the lens looks
       altG.getWorldQuaternion(q);
-      tmp.set(0, 0, -0.055).applyMatrix4(altG.matrixWorld);
+      tmp.set(HW / 2 + 0.005, WIN_Y + 0.027, 0).applyMatrix4(altG.matrixWorld);
       camera.position.copy(tmp);
       camera.quaternion.copy(q);
+      camera.rotateY(-Math.PI / 2); // the window looks along the head's +x, a camera looks along its own −z
       camera.rotateY(SC.eye.yaw);
       camera.rotateX(SC.eye.pitch);
       camera.fov = 34;
