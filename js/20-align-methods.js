@@ -159,6 +159,58 @@ function startupScreens(fitted, place, hot = false) {
   return list;
 }
 
+// What the camera remembers and how it behaves (the SIMULATOR's model of the real unit's menu: Precise GoTo, Center Calibrate...).
+const SSX = {
+  finderTol: 2.5, // degrees: how close the star must be to the crosshairs of the finder to pass step 1 of Center Calibrate
+  eyepieceTol: 0.3, // degrees: ... and to the middle of a high-power eyepiece for step 2
+  calibMinAlt: 25, // calibration stars must be at least this high
+  manualMinAlt: 20, // Manual Align points must be above the horizon haze
+  manualMinSep: 60, // Manual Align: second point at least this far (degrees) from the first
+  thirdMinSep: 30, // ... and an optional third at least this far from both
+  preciseMs: 1800 // simulated time for the camera to image and solve after a GoTo
+};
+function ssRandomOffset(rnd = Math.random) {
+  // Before Center Calibrate the camera's field of view is not exactly centred on the telescope's: a fixed small miss (degrees).
+  const a = rnd() * 2 * Math.PI,
+    d = 0.25 + rnd() * 0.2;
+  return { az: Math.cos(a) * d, alt: Math.sin(a) * d };
+}
+const SS = { precise: true, calibrated: false, offset: ssRandomOffset(), preciseTip: false };
+
+// Center Calibrate: is the star close enough to the centre for this step? null = yes.
+function starSenseCenterCheck(sepDeg, step, o = SSX) {
+  const tol = step === 'finder' ? o.finderTol : o.eyepieceTol;
+  if (sepDeg <= tol) return null;
+  return step === 'finder' ? { a: 'Not in finder', b: 'Centre it, ENTER' } : { a: 'Not centred', b: 'Use slow rates' };
+}
+
+// Manual Align: may the camera take a reference here? `prev` = true pointings of the references already taken.
+function starSenseManualCheck(prev, cur, o = SSX) {
+  if (cur.alt < o.manualMinAlt) return { a: 'Too low', b: `Aim above ${o.manualMinAlt}°` };
+  const need = prev.length === 1 ? o.manualMinSep : o.thirdMinSep;
+  if (prev.length && prev.some(p => dirSep(p, cur) < need)) return { a: 'Too close', b: `Move >${need}° away` };
+  return null;
+}
+
+// After a GoTo, should the camera nudge the scope onto the object (Precise GoTo)?
+function starSensePreciseApplies(c, o = STARSENSE) {
+  return !!(
+    c.fitted &&
+    c.precise &&
+    c.aligned > 0 &&
+    c.powered &&
+    !c.busy &&
+    c.mode === 'idle' &&
+    c.sunAlt <= o.darkSunAlt
+  );
+}
+
+// The miss left after Precise GoTo: a few arc-seconds once calibrated, a fraction of a degree before.
+function starSensePreciseOffset(calibrated, offset, rnd = Math.random) {
+  const j = () => (rnd() - 0.5) * 0.03;
+  return calibrated ? { az: j(), alt: j() } : { az: offset.az + j(), alt: offset.alt + j() };
+}
+
 /* ---------------- hand-controller steps ---------------- */
 
 let startupId = 0, // bumped on every power-up/power-off so stale startup timers do nothing
@@ -202,6 +254,8 @@ function hcStartup(hot = false) {
 }
 function hcStartupCancel() {
   startupId++;
+  preciseId++;
+  HC.cal = HC.sm = null;
   starSenseCancel();
 }
 function starSenseCancel() {
@@ -242,6 +296,7 @@ function startStarSense() {
         ssRunning = false;
         hcMsg('StarSense 2', 'Align Success!', 3.5); // the real hand control shows this after the camera's alignment references
         toast(alignDoneText(), 6000);
+        ssAfterAlign();
       }, STARSENSE.solveMs);
       return;
     }
@@ -260,6 +315,302 @@ function startStarSense() {
     5000
   );
   next();
+}
+
+// After a sky alignment the real hand control starts Center Calibrate by itself if the camera has never been calibrated.
+function ssAfterAlign() {
+  if (SS.calibrated) return;
+  setTimeout(() => {
+    if (!POWER.on || HC.mode !== 'idle' || HC.cal || HC.sm || !driver.state().aligned) return;
+    toast(
+      'The camera has not been centre-calibrated yet, so Precise GoTo would land objects a little off-centre. Pick a bright star to calibrate now (BACK skips it).',
+      7000
+    );
+    startCenterCalibrate();
+  }, 3800);
+}
+
+const ssFitted = () => !hidden.has('starsense');
+// Run a camera job (imaging then solving) that BACK can cancel; `done` runs when it finishes.
+function ssJobRun(first, second, done) {
+  const job = ++ssJob;
+  ssRunning = true;
+  const alive = () => job === ssJob && POWER.on;
+  hcMsg('StarSense 2', first, 5);
+  setTimeout(() => {
+    if (!alive()) return;
+    hcMsg('StarSense 2', second, 5);
+    setTimeout(() => {
+      if (!alive()) return;
+      ssRunning = false;
+      done();
+    }, STARSENSE.solveMs);
+  }, STARSENSE.imageMs);
+}
+// Returns true (after telling the user) if the camera cannot work right now.
+function ssBlocked() {
+  const block = starSenseBlocker({ fitted: ssFitted(), sunAlt: SUN.alt });
+  if (!block) return false;
+  unwind();
+  hcMsg(block.a, block.b, 3);
+  toast(block.tip, 5000);
+  return true;
+}
+
+/* ---------------- Precise GoTo: after a slew the camera photographs the sky and nudges the scope onto the object ---------------- */
+let preciseId = 0; // bumped by every new GoTo, so an older Precise GoTo that is still waiting does nothing
+function preciseGotoAfter(o, done, force) {
+  const ctx = {
+    fitted: ssFitted(),
+    precise: force || SS.precise,
+    aligned: driver.state().aligned,
+    powered: POWER.on,
+    busy: !!(HC.cal || HC.sm || done), // slews that belong to a guided flow are not nudged
+    mode: HC.mode,
+    sunAlt: SUN.alt
+  };
+  if (!starSensePreciseApplies(ctx)) {
+    done && done();
+    return;
+  }
+  const id = ++preciseId;
+  hcMsg('Star Sensing', 'Precise GoTo', 5);
+  if (!SS.preciseTip) {
+    SS.preciseTip = true;
+    toast(
+      'Precise GoTo: when the slew ends the camera photographs the stars, plate-solves them and nudges the scope so the object sits in the middle.',
+      6000
+    );
+  }
+  setTimeout(() => {
+    if (id !== preciseId || !POWER.on || driver.s.goto || driver.s.moving) return;
+    driver.centerTruth(eqToHor(o.cra, o.cdec, jdNow()), starSensePreciseOffset(SS.calibrated, SS.offset));
+    driver.s.onArrive = () => {
+      hcMsg('Precise GoTo', SS.calibrated ? 'Centred' : 'Done', 2.4);
+      done && done();
+    };
+  }, SSX.preciseMs);
+}
+// StarSense ▸ Precise GoTo: re-centre the last GoTo target with the camera.
+function ssPreciseNow() {
+  unwind();
+  if (ssBlocked()) return;
+  if (!driver.state().aligned) {
+    hcMsg('Align first', 'Sky align needed', 3);
+    return;
+  }
+  if (!HC.last) {
+    hcMsg('Precise GoTo', 'GoTo an object', 3);
+    return;
+  }
+  preciseGotoAfter(HC.last, null, true);
+}
+
+/* ---------------- Plate Solve, Polar Align, Version, Factory Reset ---------------- */
+function ssPlateSolve() {
+  unwind();
+  if (ssBlocked()) return;
+  ssJobRun('Imaging…', 'Solving…', () => {
+    const st = driver.state(),
+      t = st.truth;
+    hcMsg(`RA ${fmtRA(t.ra)}`, `Dec ${fmtDec(t.dec)}`, 9);
+    toast(
+      `Plate solve: the camera says the tube points at RA ${fmtRA(t.ra)}, Dec ${fmtDec(t.dec)}. The mount itself believed it pointed ${dirSep(st, t).toFixed(2)}° away from that.`,
+      7000
+    );
+  });
+}
+function ssPolarAlign() {
+  unwind();
+  hcMsg('Polar Align', 'Needs EQ wedge', 3.5);
+  toast(
+    'Polar alignment is for equatorial mounts, or an AZ mount on an equatorial wedge. This CPC stands on its altazimuth fork, so it cannot be polar aligned.',
+    6000
+  );
+}
+function ssFactoryReset() {
+  unwind();
+  SS.calibrated = false;
+  SS.offset = ssRandomOffset();
+  hcMsg('Factory Reset', 'Power cycle mount', 4);
+  toast(
+    'StarSense factory reset: the stored centre calibration is erased. As the manual says, switch the mount off and on again, then centre-calibrate once more.',
+    7000
+  );
+}
+function starSenseMenu() {
+  openPick('StarSense', [
+    { label: 'Precise GoTo', sub: SS.precise ? 'On' : 'Off', act: ssPreciseNow },
+    { label: 'Plate Solve', sub: 'where am I?', act: ssPlateSolve },
+    { label: 'Center Calibrate', sub: SS.calibrated ? 'done' : 'needed', act: startCenterCalibrate },
+    { label: 'Polar Align', act: ssPolarAlign },
+    {
+      label: 'Version',
+      act: () => {
+        unwind();
+        hcMsg('SSAA version', 'v35.12.02', 4);
+      }
+    },
+    {
+      label: 'Settings',
+      act: () =>
+        openPick('Settings', [
+          {
+            label: 'Use Precise GoTo',
+            sub: SS.precise ? 'On' : 'Off',
+            act: () => {
+              SS.precise = !SS.precise;
+              unwind();
+              hcMsg('Precise GoTo', SS.precise ? 'On' : 'Off', 2.4);
+            }
+          }
+        ])
+    },
+    { label: 'Factory Reset', act: ssFactoryReset }
+  ]);
+}
+
+/* ---------------- Center Calibrate: line the camera up with the telescope ---------------- */
+// Slew to a bright star; the user centres it in the finder (ENTER) and then in a high-power eyepiece (ALIGN).
+function startCenterCalibrate() {
+  unwind();
+  if (ssBlocked()) return;
+  if (!driver.state().aligned) {
+    hcMsg('Align first', 'Sky align needed', 3);
+    toast('Centre calibration needs a sky alignment first, so the telescope can find the star.', 5000);
+    return;
+  }
+  const up = o => o.alt > SSX.calibMinAlt,
+    stars = OBJ.filter(o => o.type === 'star' && o.mag < 2.3 && up(o)).sort((a, b) => a.mag - b.mag),
+    planets = OBJ.filter(o => o.type === 'planet' && up(o));
+  openPick('Center calibrate', [
+    { label: 'Named stars', sub: stars.length + ' up', act: () => calibPick(stars) },
+    { label: 'Solar System', sub: planets.length + ' up', act: () => calibPick(planets) }
+  ]);
+}
+function calibPick(list) {
+  if (!list.length) {
+    unwind();
+    hcMsg('Nothing up', `above ${SSX.calibMinAlt}° now`, 3);
+    return;
+  }
+  openPick(
+    'Calibrate on',
+    list.map(o => ({ label: o.name, sub: `alt ${o.alt.toFixed(0)}°`, o, act: () => calibSlew(o) }))
+  );
+}
+function calibSlew(o) {
+  unwind();
+  const c = { o, step: 'finder' };
+  HC.cal = c; // marks the slew as part of a guided flow, so Precise GoTo does not centre the star for the user
+  const arrived = () => {
+    if (!POWER.on) return;
+    HC.cal = c;
+    HC.mode = 'calib';
+  };
+  if (!doGoto(o, arrived) && !driver.state().slewing) HC.cal = null; // refused (or waiting for the safety prompt, which re-runs doGoto)
+}
+function calibAccept() {
+  if (driver.state().slewing) {
+    hcMsg('Wait', 'Still slewing');
+    return;
+  }
+  const c = HC.cal,
+    bad = starSenseCenterCheck(dirSep(driver.truth(), c.o), c.step);
+  if (bad) {
+    hcMsg(bad.a, bad.b, 2.6);
+    return;
+  }
+  if (c.step === 'finder') {
+    c.step = 'eyepiece';
+    hcMsg('Finder OK', 'Now eyepiece', 2.2);
+    toast('Now centre the star in a high-power eyepiece (use the slow rates, 1-3), then press ALIGN.', 6000);
+    return;
+  }
+  HC.cal = null;
+  unwind();
+  SS.calibrated = true;
+  hcMsg('Center Calib', 'Success', 3.5);
+  toast(
+    'Centre calibration done: the camera now knows exactly where the eyepiece looks, so Precise GoTo lands objects in the middle of the field. The unit remembers this until a Factory Reset.',
+    7000
+  );
+  setTimeout(() => {
+    if (!POWER.on || HC.mode !== 'idle') return;
+    hcMsg('Sky align', 'again', 2.4);
+    openPick('Align again', [
+      { label: 'Auto Align', sub: 'StarSense', act: startStarSense },
+      { label: 'Not now', act: () => unwind() }
+    ]);
+  }, 3800);
+}
+
+/* ---------------- Manual Align: the user chooses clear patches of sky, the camera solves each ---------------- */
+function startStarSenseManual() {
+  if (ssBlocked()) return;
+  const s = driver.s;
+  if (s.parked) driver.unpark();
+  unwind();
+  driver.clearAlign();
+  if (driver.state().tracking === 'off') driver.setTracking('sidereal');
+  HC.sm = { pts: [], busy: false };
+  HC.mode = 'ssmanual';
+  hcMsg('Manual Align', 'Slew to clear sky', 3);
+  toast(
+    `StarSense Manual Align: use the arrow keys to point at a clear patch of sky (no trees or buildings), then press ENTER. The camera does the rest. Make the second point at least ${SSX.manualMinSep}° away; a third point makes it more accurate.`,
+    8000
+  );
+}
+function ssManualAccept() {
+  const sm = HC.sm;
+  if (sm.busy) return;
+  if (driver.state().slewing || driver.s.moving) {
+    hcMsg('Wait', 'Still slewing');
+    return;
+  }
+  const t = driver.truth(),
+    bad = starSenseManualCheck(
+      sm.pts.map(p => p.truth),
+      t
+    );
+  if (bad) {
+    hcMsg(bad.a, bad.b, 2.8);
+    return;
+  }
+  sm.busy = true;
+  const enc = { az: driver.s.enc.az, alt: driver.s.enc.alt };
+  ssJobRun('Imaging…', 'Solving…', () => {
+    sm.busy = false;
+    sm.pts.push({ enc, truth: { az: t.az, alt: t.alt } });
+    if (sm.pts.length === 1) {
+      hcMsg('Point 1 solved', `Slew ${SSX.manualMinSep}°+ away`, 3.5);
+    } else if (sm.pts.length === 2) {
+      openPick('Add 3rd point?', [
+        {
+          label: 'Yes',
+          sub: 'more accurate',
+          act: () => {
+            unwind();
+            HC.mode = 'ssmanual';
+            hcMsg('Manual Align', 'Third point', 2.6);
+          }
+        },
+        { label: 'No', sub: 'finish with 2', act: finishStarSenseManual }
+      ]);
+    } else finishStarSenseManual();
+  });
+}
+function finishStarSenseManual() {
+  const sm = HC.sm,
+    j = () => (Math.random() - 0.5) * 0.06; // a few arc-minutes of solving noise
+  HC.sm = null;
+  unwind();
+  sm.pts.forEach(p => driver.addAlignPoint({ az: p.truth.az + j(), alt: p.truth.alt + j() }, p.enc));
+  driver.setTracking('sidereal');
+  ALIGN_DONE_AT = performance.now();
+  hcMsg('StarSense 2', 'Align Success!', 3.5);
+  toast(alignDoneText(), 6000);
+  ssAfterAlign();
 }
 
 // ALIGN ▸ SkyAlign: the user slews to any bright object, centres it and presses ENTER, three times.

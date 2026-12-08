@@ -31,6 +31,7 @@ class TelescopeDriver {
   setTracking(mode) {} // 'off'|'sidereal'|'lunar'|'solar'
   addAlignPoint(o) {}
   clearAlign() {}
+  centerTruth(h, off) {} // point the tube at the true direction h (az/alt), as a camera plate-solve would
   update(dt) {}
 }
 class SimDriver extends TelescopeDriver {
@@ -198,6 +199,16 @@ class SimDriver extends TelescopeDriver {
   clearAlign() {
     this.s.align = [];
     this.s.corr = { az: 0, alt: 0, a: 0, b: 0 };
+  }
+  // A camera plate-solve tells the mount where the tube REALLY points, so it can nudge itself onto the exact target.
+  // `h` is the true direction wanted (az/alt degrees); `off` is any leftover miss (e.g. an un-calibrated camera).
+  centerTruth(h, off = { az: 0, alt: 0 }) {
+    const s = this.s,
+      az = norm360(h.az + off.az - s.err.az),
+      A = az * D2R,
+      alt = clamp(h.alt + off.alt - s.err.alt - s.tilt.a * Math.cos(A) - s.tilt.b * Math.sin(A), 0, 90);
+    s.goto = { enc: { az, alt } };
+    s.lock = null;
   }
   autoAlign() {
     // plate-solve: the camera recovers the true pointing, with a few arc-minutes of residual
